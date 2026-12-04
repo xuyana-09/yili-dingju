@@ -1,0 +1,3038 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>一礼定局：雪夜辨伪 · 文脉新生 AI 礼乐悬疑互动游戏</title>
+<style>
+  :root {
+    --ink-bg: #0c1110;
+    --panel: rgba(14, 21, 20, 0.90);
+    --paper: #f2eadc;
+    --paper-soft: #dfd4be;
+    --celadon: #5aa396;
+    --celadon-dark: #28524b;
+    --gold: #d2ad68;
+    --gold-dim: rgba(210, 173, 104, 0.36);
+    --cinnabar: #c5483d;
+    --text: #f3ece0;
+    --text-dim: #b5ae9e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  input, textarea { user-select: text; }
+
+  body {
+    font-family: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+    background: #070a09;
+    color: var(--text);
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .viewport {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    max-width: 1520px;
+    max-height: 880px;
+    background: #0d1312;
+    overflow: hidden;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85);
+    border: 1px solid rgba(210, 173, 104, 0.24);
+  }
+
+  .scene-layer {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease, filter 0.6s ease;
+    transform-origin: 50% 50%;
+    z-index: 1;
+  }
+  .scene-layer.zoomed { filter: brightness(0.98) contrast(1.05); }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0.03) 42%, rgba(6,10,9,0.70) 100%),
+      linear-gradient(180deg, rgba(8,12,11,0.78) 0%, rgba(8,12,11,0.04) 18%, rgba(8,12,11,0.08) 64%, rgba(6,10,9,0.92) 100%);
+  }
+
+  #snowCanvas {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  /* 顶部 HUD */
+  .hud-top {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    z-index: 30;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: linear-gradient(180deg, rgba(8,12,11,0.92), rgba(8,12,11,0.0));
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .hud-left { display: flex; align-items: center; gap: 10px; }
+  .loc-badge {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 14px;
+    background: rgba(16, 25, 24, 0.84);
+    border: 1px solid var(--gold-dim);
+    border-radius: 2px;
+    font-size: 13.5px;
+    letter-spacing: 2px;
+    color: var(--gold);
+  }
+  .timer-pill {
+    font-size: 12px;
+    color: var(--text-dim);
+    background: rgba(16, 25, 24, 0.68);
+    padding: 5px 10px;
+    border-radius: 2px;
+    border: 1px solid rgba(255,255,255,0.1);
+    font-family: monospace;
+  }
+
+  .hud-meters {
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(16, 25, 24, 0.76);
+    padding: 6px 14px;
+    border: 1px solid rgba(210,173,104,0.2);
+    border-radius: 2px;
+  }
+  .mini-meter { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); }
+  .mini-bar { width: 62px; height: 5px; background: rgba(255,255,255,0.14); border-radius: 3px; overflow: hidden; }
+  .mini-fill-li { height: 100%; background: linear-gradient(90deg, #3c867a, #72c4b5); transition: width 0.45s; }
+  .mini-fill-ji { height: 100%; background: linear-gradient(90deg, #9a7433, #e6c27b); transition: width 0.45s; }
+
+  .hud-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hud-btn {
+    position: relative;
+    background: rgba(18, 28, 26, 0.88);
+    border: 1px solid var(--gold-dim);
+    color: var(--paper);
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 12.5px;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+  .hud-btn:hover { background: rgba(40, 82, 75, 0.92); border-color: var(--gold); transform: translateY(-1px); }
+  .hud-btn.primary {
+    background: linear-gradient(135deg, #9f352b, #73221a);
+    border-color: #e59387;
+    color: #fff5eb;
+    animation: pulseGlow 1.9s infinite;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 8px rgba(197, 72, 61, 0.45); }
+    50% { box-shadow: 0 0 18px rgba(229, 147, 135, 0.9); }
+  }
+
+  /* 场景交互热区层 */
+  .hotspot-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    pointer-events: none;
+  }
+  .hotspot {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.25s ease;
+  }
+  .hotspot:hover { transform: translate(-50%, -50%) scale(1.1); }
+  .hs-ring {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: 2px solid var(--gold);
+    background: rgba(15, 24, 22, 0.56);
+    display: grid; place-items: center;
+    position: relative;
+    box-shadow: 0 0 18px rgba(210, 173, 104, 0.6);
+  }
+  .hs-ring::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+    border: 1px solid rgba(210, 173, 104, 0.55);
+    animation: ripple 2.1s infinite ease-out;
+  }
+  .hotspot.inspected .hs-ring {
+    border-color: var(--celadon);
+    box-shadow: 0 0 12px rgba(90, 163, 150, 0.45);
+  }
+  .hotspot.inspected .hs-ring::after { display: none; }
+  .hs-core {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--gold);
+  }
+  .hotspot.inspected .hs-core { background: var(--celadon); }
+  .hs-label {
+    background: rgba(10, 16, 15, 0.88);
+    border: 1px solid var(--gold-dim);
+    color: var(--paper);
+    padding: 3px 10px;
+    font-size: 12.5px;
+    letter-spacing: 1.5px;
+    white-space: nowrap;
+    border-radius: 2px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  .hotspot.inspected .hs-label {
+    border-color: rgba(90,163,150,0.45);
+    color: #b7dcd5;
+  }
+  @keyframes ripple {
+    0% { transform: scale(0.9); opacity: 0.85; }
+    100% { transform: scale(1.65); opacity: 0; }
+  }
+
+  /* 角色透明抠图沉浸立绘舞台（无框直融雪夜实景 + 底部羽化 + 环境光影压暗） */
+  .portrait-stage {
+    position: absolute;
+    bottom: 108px;
+    right: 2.5%;
+    height: 78%;
+    max-height: 650px;
+    aspect-ratio: 620 / 830;
+    z-index: 18;
+    pointer-events: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    transition: opacity 0.38s ease, transform 0.48s cubic-bezier(0.22,1,0.36,1);
+    opacity: 0;
+    transform: translateY(22px) scale(0.98);
+  }
+  .portrait-stage.show { opacity: 1; transform: translateY(0) scale(1); }
+  .portrait-frame {
+    width: 100%; height: 100%;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    animation: breathe 5.8s ease-in-out infinite;
+    position: relative;
+    overflow: visible;
+  }
+  .portrait-frame img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+    display: block;
+    filter: drop-shadow(-14px 16px 26px rgba(0, 0, 0, 0.82)) brightness(0.93) contrast(1.03);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 83%, rgba(0,0,0,0.55) 93%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 83%, rgba(0,0,0,0.55) 93%, transparent 100%);
+  }
+  .portrait-tag {
+    position: absolute;
+    bottom: 42px;
+    right: 12px;
+    background: rgba(10, 16, 15, 0.84);
+    border: 1px solid rgba(210, 173, 104, 0.45);
+    border-left: 3px solid var(--gold);
+    padding: 4px 12px;
+    font-size: 12.5px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    backdrop-filter: blur(4px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+    white-space: nowrap;
+  }
+  @keyframes breathe {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+
+  /* 探索快捷条（置于顶部 HUD 下方，彻底避免遮挡桌面/雪地搜证热区） */
+  .explore-bar {
+    position: absolute;
+    left: 20px; right: 20px; top: 58px;
+    z-index: 22;
+    display: none;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .explore-bar.show { display: flex; }
+  .explore-tip {
+    pointer-events: auto;
+    background: rgba(12, 19, 18, 0.86);
+    border: 1px solid rgba(210,173,104,0.38);
+    padding: 8px 14px;
+    font-size: 13px;
+    color: var(--paper-soft);
+    letter-spacing: 1px;
+    border-radius: 2px;
+    max-width: 520px;
+  }
+  .npc-roster {
+    pointer-events: auto;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .npc-card-btn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: rgba(14, 23, 22, 0.92);
+    border: 1px solid var(--gold-dim);
+    padding: 5px 11px 5px 5px;
+    border-radius: 3px;
+    cursor: pointer;
+    color: var(--paper);
+    font-family: inherit;
+    transition: all 0.22s;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.55);
+  }
+  .npc-card-btn:hover {
+    border-color: var(--gold);
+    background: rgba(34, 66, 60, 0.94);
+    transform: translateY(-3px);
+  }
+  .npc-card-btn.here {
+    border-color: var(--gold);
+    box-shadow: 0 0 16px rgba(210,173,104,0.35);
+  }
+  .npc-avatar {
+    width: 38px;
+    height: 48px;
+    border-radius: 2px;
+    overflow: hidden;
+    border: 1px solid rgba(210,173,104,0.45);
+    flex-shrink: 0;
+  }
+  .npc-avatar img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    object-position: center 14%;
+    display: block;
+  }
+  .npc-meta { text-align: left; }
+  .npc-meta strong { display: block; font-size: 13.5px; letter-spacing: 2px; color: var(--gold); }
+  .npc-meta small { display: block; font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .npc-status {
+    display: inline-block;
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 2px;
+    margin-top: 3px;
+    background: rgba(90,163,150,0.2);
+    color: #9be0d4;
+  }
+  .npc-status.broken {
+    background: rgba(197,72,61,0.28);
+    color: #ffb8b0;
+  }
+
+  /* 底部电影字幕对话栏 */
+  .dialogue-dock {
+    position: absolute;
+    left: 20px; right: 20px; bottom: 14px;
+    z-index: 25;
+    background: var(--panel);
+    border: 1px solid var(--gold-dim);
+    box-shadow: 0 16px 45px rgba(0,0,0,0.75);
+    backdrop-filter: blur(8px);
+    padding: 15px 22px 14px;
+    border-radius: 3px;
+    min-height: 122px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+  .speaker-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+  }
+  .speaker-name {
+    font-size: 15px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    font-weight: 600;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .speaker-role { font-size: 12px; color: var(--text-dim); font-weight: normal; letter-spacing: 1px; }
+  .dialogue-text {
+    font-size: 16px;
+    line-height: 1.72;
+    color: var(--text);
+    letter-spacing: 0.5px;
+    min-height: 52px;
+  }
+  .dialogue-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .continue-cue {
+    color: var(--gold);
+    letter-spacing: 2px;
+    animation: blinkCue 1.3s infinite;
+  }
+  @keyframes blinkCue { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+  /* 居中交互卡片区 */
+  .choice-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 28;
+    background: rgba(7, 11, 10, 0.58);
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 70px 24px 160px;
+    backdrop-filter: blur(2px);
+  }
+  .choice-overlay.show { display: flex; }
+  .choice-title {
+    font-size: 18px;
+    letter-spacing: 4px;
+    color: var(--gold);
+    margin-bottom: 6px;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+  }
+  .choice-sub {
+    font-size: 13px;
+    color: var(--paper-soft);
+    margin-bottom: 18px;
+    letter-spacing: 1px;
+  }
+  .ritual-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(150px, 210px));
+    gap: 14px;
+    max-width: 900px;
+    width: 100%;
+  }
+  @media (max-width: 820px) { .ritual-grid { grid-template-columns: repeat(2, 1fr); } }
+  .ritual-card {
+    background: rgba(16, 24, 23, 0.92);
+    border: 1px solid var(--gold-dim);
+    padding: 16px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.22s;
+    color: var(--paper);
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .ritual-card:hover {
+    border-color: var(--gold);
+    background: rgba(36, 72, 66, 0.92);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.55);
+  }
+  .ritual-card strong { font-size: 15px; letter-spacing: 2px; color: var(--gold); }
+  .ritual-card small { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
+
+  /* 通用暗金弹窗 */
+  .modal-mask {
+    position: absolute;
+    inset: 0;
+    z-index: 45;
+    background: rgba(6, 10, 9, 0.78);
+    backdrop-filter: blur(5px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .modal-mask.show { display: flex; }
+  .modal-box {
+    width: 100%;
+    max-width: 880px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #131c1b, #0d1413);
+    border: 1px solid rgba(210, 173, 104, 0.55);
+    box-shadow: 0 28px 80px rgba(0,0,0,0.85);
+    padding: 20px 26px;
+    border-radius: 4px;
+    position: relative;
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid rgba(210,173,104,0.22);
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .modal-head h2 { font-size: 19px; letter-spacing: 4px; color: var(--gold); font-weight: 600; }
+  .close-btn {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.22);
+    color: var(--text-dim);
+    padding: 4px 12px;
+    font-family: inherit;
+    cursor: pointer;
+    font-size: 12.5px;
+  }
+  .close-btn:hover { color: var(--gold); border-color: var(--gold); }
+
+  /* 地图网格 */
+  .map-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media (max-width: 680px) { .map-grid { grid-template-columns: 1fr; } }
+  .room-card {
+    position: relative;
+    height: 158px;
+    border: 1px solid var(--gold-dim);
+    border-radius: 3px;
+    overflow: hidden;
+    cursor: pointer;
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 14px;
+    transition: all 0.25s;
+  }
+  .room-card::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(8,12,11,0.14), rgba(8,12,11,0.88));
+  }
+  .room-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .room-card.current { border: 2px solid var(--celadon); }
+  .room-card > * { position: relative; z-index: 2; }
+  .room-card h3 { font-size: 17px; letter-spacing: 3px; color: var(--paper); margin-bottom: 4px; }
+  .room-card p { font-size: 12px; color: var(--text-dim); }
+  .room-badge {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(14,22,21,0.88);
+    border: 1px solid var(--gold-dim);
+    padding: 3px 9px;
+    font-size: 11.5px;
+    color: var(--gold);
+  }
+  .room-badge.done { color: var(--celadon); border-color: var(--celadon); }
+
+  /* 物证匣网格 */
+  .ev-layout { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+  @media (max-width: 720px) { .ev-layout { grid-template-columns: 1fr; } }
+  .ev-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    max-height: 410px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .ev-item {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(210,173,104,0.22);
+    padding: 10px 12px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--paper);
+    font-family: inherit;
+    transition: all 0.18s;
+  }
+  .ev-item:hover, .ev-item.active {
+    border-color: var(--gold);
+    background: rgba(40,82,75,0.35);
+  }
+  .ev-item .ev-tag { font-size: 11px; color: var(--celadon); margin-bottom: 3px; }
+  .ev-item strong { font-size: 13.5px; display: block; letter-spacing: 1px; }
+
+  .ev-detail {
+    background: rgba(242, 234, 220, 0.06);
+    border: 1px solid rgba(210,173,104,0.25);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .ev-detail h3 { font-size: 18px; color: var(--gold); letter-spacing: 2px; margin-bottom: 6px; }
+  .ev-detail p { font-size: 13.5px; line-height: 1.8; color: var(--paper-soft); }
+  .ev-lore {
+    background: rgba(90,163,150,0.1);
+    border-left: 3px solid var(--celadon);
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #cde6e1;
+  }
+
+  /* 实景五音编钟机关（直接叠加在真实高清编钟架画作之上） */
+  .bell-stage { text-align: center; }
+  .bell-score {
+    background: rgba(210,173,104,0.09);
+    border: 1px dashed var(--gold-dim);
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: var(--paper);
+    letter-spacing: 1px;
+  }
+  .bell-scene-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 390px;
+    margin: 0 auto 12px;
+    border: 1px solid var(--gold-dim);
+    border-radius: 4px;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+  }
+  .bell-hitbox {
+    position: absolute;
+    top: 28.5%;
+    height: 26.5%;
+    width: 9.2%;
+    transform: translateX(-50%);
+    cursor: pointer;
+    border: 1.5px solid rgba(210, 173, 104, 0.55);
+    border-radius: 10px 10px 16px 16px;
+    background: rgba(14, 24, 22, 0.22);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 6px;
+    transition: all 0.18s ease;
+    box-shadow: 0 0 14px rgba(210, 173, 104, 0.25);
+  }
+  .bell-hitbox:hover {
+    background: rgba(210, 173, 104, 0.25);
+    border-color: var(--gold);
+    box-shadow: 0 0 26px rgba(210, 173, 104, 0.8);
+    transform: translateX(-50%) scale(1.04);
+  }
+  .bell-hitbox.ringing {
+    background: rgba(210, 173, 104, 0.45);
+    border-color: #fff3d1;
+    box-shadow: 0 0 36px rgba(255, 226, 150, 0.95);
+    animation: bellSwing 0.55s ease;
+  }
+  @keyframes bellSwing {
+    0% { transform: translateX(-50%) rotate(0); }
+    20% { transform: translateX(-50%) rotate(-7deg); }
+    50% { transform: translateX(-50%) rotate(6deg); }
+    80% { transform: translateX(-50%) rotate(-3deg); }
+    100% { transform: translateX(-50%) rotate(0); }
+  }
+  .bell-tag {
+    background: rgba(10, 16, 15, 0.88);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 2px 9px;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 2px;
+  }
+  .bell-sub {
+    font-size: 10px;
+    color: #fff;
+    text-shadow: 0 1px 4px #000;
+    margin-top: 2px;
+  }
+  .bell-seq { display: flex; justify-content: center; gap: 10px; margin: 8px 0 12px; }
+  .seq-slot {
+    width: 42px; height: 42px;
+    border: 1px solid var(--gold-dim);
+    display: grid; place-items: center;
+    font-size: 18px; color: var(--gold);
+    background: rgba(0,0,0,0.3);
+  }
+  .seq-slot.filled { background: rgba(45,89,82,0.58); border-color: var(--gold); }
+
+  /* 推演台 */
+  .deduce-slots {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 14px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .d-slot {
+    min-height: 76px;
+    border: 1.5px dashed var(--gold-dim);
+    background: rgba(255,255,255,0.03);
+    padding: 12px;
+    text-align: center;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    cursor: pointer;
+  }
+  .d-slot.filled { border-style: solid; border-color: var(--gold); background: rgba(40,82,75,0.28); }
+  .truth-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  @media (max-width: 720px) { .truth-list { grid-template-columns: 1fr; } }
+  .truth-card {
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 10px 12px;
+    background: rgba(0,0,0,0.24);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .truth-card.unlocked { border-color: var(--gold); background: rgba(210,173,104,0.1); }
+  .truth-card strong { display: block; color: var(--gold); margin-bottom: 4px; font-size: 13.5px; }
+
+  /* 盘问面板 */
+  .interro-layout { display: grid; grid-template-columns: 245px 1fr; gap: 20px; }
+  @media (max-width: 720px) { .interro-layout { grid-template-columns: 1fr; } }
+  .interro-portrait {
+    aspect-ratio: 3/4;
+    border: 1.5px solid var(--gold-dim);
+    overflow: hidden;
+    background: #111817;
+    border-radius: 3px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+  }
+  .interro-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: center 12%; display: block; }
+  .topic-btn {
+    width: 100%;
+    text-align: left;
+    padding: 10px 13px;
+    margin-bottom: 8px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--gold-dim);
+    color: var(--paper);
+    font-family: inherit;
+    font-size: 13.5px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .topic-btn:hover { background: rgba(40,82,75,0.45); border-color: var(--gold); }
+  .interro-reply {
+    background: rgba(242,234,220,0.07);
+    border-left: 3px solid var(--gold);
+    padding: 13px 15px;
+    line-height: 1.8;
+    font-size: 14px;
+    margin-bottom: 12px;
+    min-height: 86px;
+  }
+
+  /* 全屏朱砂印章动效 */
+  .stamp-fx {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(circle, rgba(197,72,61,0.22), transparent 65%);
+  }
+  .stamp-fx.show { display: flex; }
+  .stamp-seal {
+    border: 5px solid var(--cinnabar);
+    color: var(--cinnabar);
+    background: rgba(242, 234, 220, 0.94);
+    padding: 18px 44px;
+    font-size: 46px;
+    font-weight: 800;
+    letter-spacing: 12px;
+    box-shadow: 0 0 60px rgba(197,72,61,0.75);
+    animation: stampSlam 0.6s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+  }
+  @keyframes stampSlam {
+    0% { transform: scale(2.4) rotate(-14deg); opacity: 0; }
+    60% { transform: scale(0.95) rotate(-5deg); opacity: 1; }
+    100% { transform: scale(1) rotate(-4deg); opacity: 1; }
+  }
+
+  /* 公堂举证条 */
+  .confront-panel {
+    position: absolute;
+    left: 20px; right: 20px; bottom: 148px;
+    z-index: 26;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    background: rgba(13, 18, 18, 0.92);
+    border: 1px solid rgba(197,72,61,0.6);
+    padding: 14px 18px;
+    border-radius: 3px;
+    max-width: 62%;
+  }
+  @media (max-width: 900px) { .confront-panel { max-width: none; } }
+  .confront-panel.show { display: flex; }
+  .lie-quote {
+    font-size: 14.5px;
+    color: #ffd3cb;
+    background: rgba(197,72,61,0.16);
+    border-left: 3px solid var(--cinnabar);
+    padding: 9px 12px;
+    line-height: 1.65;
+  }
+  .confront-btns { display: flex; flex-wrap: wrap; gap: 9px; }
+
+  /* 终局辞令区 */
+  .verdict-box {
+    max-width: 760px; width: 100%;
+    background: rgba(14, 21, 20, 0.95);
+    border: 1px solid var(--gold);
+    padding: 20px 24px;
+  }
+  .verdict-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+  .v-chip {
+    background: rgba(210,173,104,0.12);
+    border: 1px dashed var(--gold-dim);
+    color: var(--paper-soft);
+    padding: 6px 11px;
+    font-size: 12.5px;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+  }
+  .v-chip:hover { background: rgba(210,173,104,0.24); color: #fff; }
+  .verdict-input-row { display: flex; gap: 10px; }
+  .verdict-input-row textarea {
+    flex: 1; height: 74px; padding: 10px 12px;
+    background: rgba(242,234,220,0.95); color: #1a211f;
+    border: 1px solid var(--gold); font-family: inherit; font-size: 14.5px; resize: none;
+  }
+
+  /* 封面与结局全屏层 */
+  .cover-screen, .ending-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 28px;
+    background: radial-gradient(circle at 50% 45%, rgba(12,20,19,0.56), rgba(7,11,10,0.92));
+  }
+  .ending-screen { display: none; overflow-y: auto; }
+  .cover-cast {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 18px;
+    justify-content: center;
+  }
+  .cast-thumb {
+    width: 74px;
+    height: 98px;
+    border: 1px solid var(--gold-dim);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.65);
+  }
+  .cast-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center 12%; display: block; }
+  .cast-thumb span {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: rgba(8,14,13,0.82);
+    font-size: 10.5px; color: var(--gold); padding: 2px 0; letter-spacing: 1px;
+  }
+  .cover-badge {
+    border: 1px solid var(--gold-dim);
+    color: var(--gold);
+    padding: 4px 16px;
+    font-size: 12px;
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+    background: rgba(10,16,15,0.6);
+  }
+  .cover-title {
+    font-size: clamp(34px, 5vw, 54px);
+    letter-spacing: 12px;
+    color: var(--paper);
+    text-shadow: 0 8px 28px rgba(0,0,0,0.85);
+    margin-bottom: 8px;
+  }
+  .cover-sub { font-size: 15.5px; letter-spacing: 4px; color: var(--gold); margin-bottom: 14px; }
+  .cover-desc { max-width: 640px; font-size: 14.5px; line-height: 1.9; color: var(--paper-soft); margin-bottom: 18px; }
+  .feature-pills {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    max-width: 720px; margin-bottom: 22px;
+  }
+  .feature-pills span {
+    background: rgba(16, 28, 26, 0.8);
+    border: 1px solid rgba(90,163,150,0.38);
+    padding: 4px 11px;
+    font-size: 12px;
+    color: #cde6e1;
+    letter-spacing: 1px;
+  }
+  .cta-btn {
+    padding: 13px 44px;
+    background: linear-gradient(135deg, #2d5e55, #1d403a);
+    border: 1px solid var(--gold);
+    color: #faf4e8;
+    font-family: inherit;
+    font-size: 17px;
+    letter-spacing: 5px;
+    cursor: pointer;
+    box-shadow: 0 12px 35px rgba(0,0,0,0.65);
+    transition: all 0.25s;
+  }
+  .cta-btn:hover { background: linear-gradient(135deg, #377368, #244f48); transform: translateY(-2px); }
+
+  .ending-card {
+    max-width: 760px; width: 100%;
+    background: rgba(14, 21, 20, 0.94);
+    border: 1px solid var(--gold);
+    padding: 26px 30px;
+    text-align: left;
+  }
+  .ending-grid { display: grid; grid-template-columns: 185px 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 680px) { .ending-grid { grid-template-columns: 1fr; } }
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+  .stat-box { background: rgba(255,255,255,0.04); border: 1px solid var(--gold-dim); padding: 8px; text-align: center; }
+  .stat-box strong { display: block; font-size: 18px; color: var(--gold); }
+  .stat-box span { font-size: 11px; color: var(--text-dim); }
+
+  .toast {
+    position: absolute;
+    top: 66px; left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    z-index: 65;
+    background: rgba(15, 25, 24, 0.95);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 9px 22px;
+    font-size: 13.5px;
+    letter-spacing: 2px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.35s ease;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .shake { animation: shakeAnim 0.38s ease; }
+  @keyframes shakeAnim {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    45% { transform: translateX(8px); }
+    70% { transform: translateX(-5px); }
+  }
+
+  /* ===== 探案导览手账 + 四厅快捷胶囊 + 全物证图文卡片 ===== */
+  .hud-btn .btn-dot {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #ff6b5e;
+    margin-left: 5px;
+    vertical-align: middle;
+    box-shadow: 0 0 8px #ff6b5e;
+    animation: pulseGlow 1.4s infinite;
+  }
+  .hud-btn.hint-glow {
+    border-color: var(--gold);
+    box-shadow: 0 0 14px rgba(210, 173, 104, 0.55);
+  }
+  .explore-left-col {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-width: 560px;
+  }
+  .quest-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(12, 20, 19, 0.90);
+    border: 1px solid rgba(210, 173, 104, 0.50);
+    border-left: 3px solid var(--gold);
+    padding: 7px 12px;
+    border-radius: 2px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(6px);
+  }
+  .quest-text {
+    font-size: 12.8px;
+    color: var(--paper);
+    line-height: 1.45;
+    letter-spacing: 0.5px;
+  }
+  .quest-text b { color: var(--gold); font-weight: 600; }
+  .quest-go-btn {
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #2d5e55, #1d403a);
+    border: 1px solid var(--gold);
+    color: #fff6e5;
+    padding: 4px 11px;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .quest-go-btn:hover { background: #377368; transform: translateY(-1px); }
+  .quest-go-btn.urgent {
+    background: linear-gradient(135deg, #9f352b, #73221a);
+    border-color: #f0a499;
+  }
+
+  .room-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .room-pill {
+    background: rgba(12, 19, 18, 0.84);
+    border: 1px solid rgba(210, 173, 104, 0.28);
+    color: var(--text-dim);
+    padding: 4px 10px;
+    font-family: inherit;
+    font-size: 11.8px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .room-pill:hover { border-color: var(--gold); color: var(--paper); }
+  .room-pill.active {
+    background: rgba(40, 82, 75, 0.90);
+    border-color: var(--gold);
+    color: #fff6e6;
+  }
+  .room-pill.done { color: #9be0d4; border-color: rgba(90, 163, 150, 0.5); }
+  .room-pill .pill-cnt { font-family: monospace; font-size: 11px; opacity: 0.9; }
+
+  .npc-card-btn { position: relative; }
+  .npc-alert-pill {
+    position: absolute;
+    top: -8px; right: 6px;
+    background: linear-gradient(135deg, #b84237, #84251c);
+    color: #fff5ea;
+    border: 1px solid #f0a499;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 2px;
+    letter-spacing: 0.5px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.6);
+    animation: pulseGlow 1.8s infinite;
+  }
+
+  /* 地图在场人物徽章 */
+  .room-npc-chip {
+    position: absolute;
+    top: 10px; left: 10px;
+    z-index: 3;
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(10, 16, 15, 0.86);
+    border: 1px solid var(--gold-dim);
+    padding: 2px 8px 2px 3px;
+    border-radius: 20px;
+    font-size: 11px;
+    color: var(--paper-soft);
+  }
+  .room-npc-chip img {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center 15%;
+    border: 1px solid var(--gold);
+  }
+
+  /* 物证特写图统一相框 */
+  .inspect-hero-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    aspect-ratio: 4 / 3;
+    margin: 0 auto 14px;
+    border: 1px solid rgba(210, 173, 104, 0.65);
+    border-radius: 3px;
+    overflow: hidden;
+    background: #0a100f;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+  }
+  .inspect-hero-wrap img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .inspect-hero-badge {
+    position: absolute;
+    bottom: 8px; left: 10px;
+    background: rgba(10, 16, 15, 0.86);
+    border-left: 3px solid var(--gold);
+    padding: 3px 10px;
+    font-size: 11.5px;
+    color: var(--gold);
+    letter-spacing: 1.5px;
+  }
+
+  /* 物证匣图文列表项 */
+  .ev-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+  }
+  .ev-thumb {
+    width: 62px;
+    height: 46px;
+    border-radius: 2px;
+    overflow: hidden;
+    border: 1px solid rgba(210, 173, 104, 0.35);
+    flex-shrink: 0;
+    background: #0b1110;
+  }
+  .ev-thumb img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .ev-item-info { min-width: 0; flex: 1; }
+  .ev-detail-hero {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    max-height: 220px;
+    border: 1px solid rgba(210, 173, 104, 0.5);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 10px;
+    background: #0a100f;
+  }
+  .ev-detail-hero img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* 推演台双证微缩图 */
+  .d-slot { gap: 6px; padding: 10px; }
+  .d-slot-inner { display: flex; align-items: center; gap: 10px; text-align: left; }
+  .d-slot-thumb {
+    width: 56px; height: 42px;
+    border-radius: 2px; overflow: hidden;
+    border: 1px solid var(--gold);
+    flex-shrink: 0;
+  }
+  .d-slot-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .truth-thumbs { display: flex; gap: 6px; margin-bottom: 6px; }
+  .truth-thumbs img {
+    width: 54px; height: 40px;
+    object-fit: cover;
+    border-radius: 2px;
+    border: 1px solid rgba(210, 173, 104, 0.5);
+  }
+
+  /* 盘问可视化物证卡片选择器（替代原生 select） */
+  .present-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 7px;
+    max-height: 145px;
+    overflow-y: auto;
+    margin-top: 7px;
+    padding: 2px 2px 4px;
+  }
+  .present-card {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(210, 173, 104, 0.25);
+    padding: 5px 7px;
+    cursor: pointer;
+    color: var(--paper-soft);
+    font-family: inherit;
+    font-size: 11.5px;
+    text-align: left;
+    border-radius: 2px;
+    transition: all 0.16s;
+  }
+  .present-card:hover { border-color: var(--gold); background: rgba(40, 82, 75, 0.3); }
+  .present-card.selected {
+    border-color: var(--gold);
+    background: rgba(40, 82, 75, 0.62);
+    color: #fff8ea;
+    box-shadow: 0 0 10px rgba(210, 173, 104, 0.35);
+  }
+  .present-card img {
+    width: 38px; height: 29px;
+    object-fit: cover;
+    border-radius: 2px;
+    flex-shrink: 0;
+    border: 1px solid rgba(210, 173, 104, 0.35);
+  }
+  .present-card span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.3;
+  }
+
+  /* 公堂带图举证按钮 */
+  .confront-proof-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(18, 28, 26, 0.92);
+    border: 1px solid var(--gold-dim);
+    color: var(--paper);
+    padding: 5px 11px 5px 6px;
+    font-family: inherit;
+    font-size: 12.5px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.18s;
+  }
+  .confront-proof-btn:hover {
+    background: rgba(40, 82, 75, 0.95);
+    border-color: var(--gold);
+    transform: translateY(-1px);
+  }
+  .confront-proof-btn img {
+    width: 38px; height: 28px;
+    object-fit: cover;
+    border-radius: 2px;
+    border: 1px solid rgba(210, 173, 104, 0.45);
+  }
+
+</style>
+</head>
+<body>
+
+<div class="viewport" id="viewport">
+  <div class="scene-layer" id="sceneLayer"></div>
+  <div class="vignette"></div>
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="toast" id="toast"></div>
+  <div class="stamp-fx" id="stampFx"><div class="stamp-seal" id="stampText">一礼破妄</div></div>
+
+  <!-- 顶部 HUD -->
+  <header class="hud-top" id="hudTop" style="display:none;">
+    <div class="hud-left">
+      <div class="loc-badge" id="locBadge">序幕 · 朱门雪径</div>
+      <div class="timer-pill" id="timerPill">00:00</div>
+    </div>
+    <div class="hud-meters">
+      <div class="mini-meter">
+        <span>礼度</span>
+        <div class="mini-bar"><div class="mini-fill-li" id="liBar" style="width:60%"></div></div>
+        <strong id="liVal" style="color:var(--celadon)">60</strong>
+      </div>
+      <div class="mini-meter">
+        <span>机锋</span>
+        <div class="mini-bar"><div class="mini-fill-ji" id="jiBar" style="width:60%"></div></div>
+        <strong id="jiVal" style="color:var(--gold)">60</strong>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button class="hud-btn" id="btnMap" style="display:none;">院落地图</button>
+      <button class="hud-btn" id="btnBag" style="display:none;">物证匣 <span id="bagCount">0/11</span></button>
+      <button class="hud-btn" id="btnDeduce" style="display:none;">推演台 <span id="truthCount">0/3</span></button>
+      <button class="hud-btn" id="btnNpc" style="display:none;">盘问诸人</button>
+      <button class="hud-btn primary" id="btnConfront" style="display:none;">子时升堂对质</button>
+      <button class="hud-btn" id="btnSound">乐音:开</button>
+      <button class="hud-btn" id="btnApi">AI接口</button>
+    </div>
+  </header>
+
+  <!-- 场景交互发光热区 -->
+  <div class="hotspot-layer" id="hotspotLayer"></div>
+
+  <!-- 角色立绘舞台 -->
+  <div class="portrait-stage" id="portraitStage">
+    <div class="portrait-frame">
+      <img id="portraitImg" alt="角色立绘" />
+      <div class="portrait-tag" id="portraitTag">顾明远 · 清冷审视</div>
+    </div>
+  </div>
+
+  <!-- 搜证导览栏（动态探案手账 + 四厅快捷胶囊 + 三角色盘问卡） -->
+  <div class="explore-bar" id="exploreBar">
+    <div class="explore-left-col">
+      <div class="quest-bar" id="questBar">
+        <div class="quest-text" id="exploreTip">正在整理卷宗……</div>
+        <button class="quest-go-btn" id="questGoBtn" style="display:none;"></button>
+      </div>
+      <div class="room-pills" id="roomPills"></div>
+    </div>
+    <div class="npc-roster" id="npcRoster"></div>
+  </div>
+
+  <!-- 公堂对质举证面板 -->
+  <div class="confront-panel" id="confrontPanel">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="color:var(--cinnabar);letter-spacing:2px;font-size:14px;" id="confrontStepTitle">【第一轮举证 · 击破伪词】</strong>
+      <span style="font-size:12px;color:var(--text-dim);">从下方选出可击破其漏洞的铁证或真相</span>
+    </div>
+    <div class="lie-quote" id="lieQuote"></div>
+    <div class="confront-btns" id="confrontBtns"></div>
+  </div>
+
+  <!-- 底部电影字幕对话栏 -->
+  <div class="dialogue-dock" id="dialogueDock" style="display:none;">
+    <div class="speaker-row">
+      <div class="speaker-name"><span id="speakerName">旁白</span><span class="speaker-role" id="speakerRole"></span></div>
+      <span id="dialogueHint" style="font-size:12px;color:var(--text-dim);"></span>
+    </div>
+    <div class="dialogue-text" id="dialogueText"></div>
+    <div class="dialogue-footer">
+      <span id="progressHint">万历腊月 · 京西清雅堂</span>
+      <span class="continue-cue" id="continueCue">点击继续 ▸</span>
+    </div>
+  </div>
+
+  <!-- 居中交互层 -->
+  <div class="choice-overlay" id="choiceOverlay"></div>
+
+  <!-- 通用暗金弹窗 -->
+  <div class="modal-mask" id="modalMask">
+    <div class="modal-box" id="modalBox"></div>
+  </div>
+
+  <!-- 开场封面 -->
+  <section class="cover-screen" id="coverScreen">
+    <div class="cover-badge">文脉新生 · AI 礼乐悬疑互动游戏 · 参赛可玩原型</div>
+    <h1 class="cover-title">一礼定局</h1>
+    <div class="cover-sub">雪夜辨伪 · 定陵大典前夜失器谜案</div>
+    <div class="cover-cast" id="coverCast"></div>
+    <p class="cover-desc">
+      万历年间腊月雪夜，明十三陵定陵大典前夕，内府密送的永乐御制金玉圭在京西清雅堂离奇失踪。<br/>
+      锦衣卫百户陆镇带刀封门，古画修复女史沈清婉神色有异，礼部主事顾明远执灯拦客——<br/>
+      子时三刻将至，你须穿梭四重雪夜厅廊、烛火透视定陵金图、亲叩五音青铜编钟，以一礼定局。
+    </p>
+    <div class="feature-pills">
+      <span>31张高清实景/透明立绘/物证微距特写</span>
+      <span>四厅自由搜证 + 烛火透视残卷</span>
+      <span>实景五音青铜编钟可演奏机关</span>
+      <span>三角色实时高清立绘盘问破防</span>
+      <span>案卷双证推演台</span>
+      <span>子时公堂三轮举证 + AI自由终审</span>
+    </div>
+    <button class="cta-btn" id="startBtn">启幕 · 踏雪入堂</button>
+  </section>
+
+  <!-- 终局结算页 -->
+  <section class="ending-screen" id="endingScreen">
+    <div class="ending-card" id="endingCard"></div>
+  </section>
+</div>
+
+<script>
+// ================= 1. 全 31 张真实高清资源（9实景 + 5绢本立绘 + 5透明舞台立绘 + 12物证微距特写） =================
+const ASSETS = {"gu": "gu.jpg", "gu_warm": "gu_warm.jpg", "shen_calm": "shen_calm.jpg", "shen_shaken": "shen_shaken.jpg", "lu_stern": "lu_stern.jpg", "bg": "bg.jpg", "scene_gate": "scene_gate.jpg", "scene_tea": "scene_tea.jpg", "scene_scroll": "scene_scroll.jpg", "scene_scroll_lit": "scene_scroll_lit.jpg", "scene_vault": "scene_vault.jpg", "scene_bells": "scene_bells.jpg", "scene_corridor": "scene_corridor.jpg", "scene_confront": "scene_confront.jpg", "gu_cut": "gu_cut.webp", "gu_warm_cut": "gu_warm_cut.webp", "shen_calm_cut": "shen_calm_cut.webp", "shen_shaken_cut": "shen_shaken_cut.webp", "lu_stern_cut": "lu_stern_cut.webp", "ev_cup": "ev_cup.jpg", "ev_tea": "ev_tea.jpg", "ev_letter": "ev_letter.jpg", "ev_seal": "ev_seal.jpg", "ev_scroll": "ev_scroll.jpg", "ev_ink": "ev_ink.jpg", "ev_box": "ev_box.jpg", "ev_token": "ev_token.jpg", "ev_jade_gui": "ev_jade_gui.jpg", "ev_boot": "ev_boot.jpg", "ev_hairpin": "ev_hairpin.jpg", "hs_door": "hs_door.jpg"};
+
+// ================= 2. Web Audio 五声礼乐与青铜编钟合成器 =================
+let soundOn = true;
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let actx = null;
+function getAudio() {
+  if (!soundOn) return null;
+  if (!actx) actx = new AudioCtx();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+
+const BELL_FREQS = { '宫': 261.63, '商': 293.66, '角': 329.63, '徵': 392.00, '羽': 440.00 };
+
+function playBellTone(noteName) {
+  const ctx = getAudio();
+  if (!ctx) return;
+  const f = BELL_FREQS[noteName] || 261.63;
+  const now = ctx.currentTime;
+  [1, 2.01, 2.98, 4.18].forEach((mult, idx) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = idx === 0 ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(f * mult, now);
+    const amp = idx === 0 ? 0.22 : (0.08 / idx);
+    const dur = idx === 0 ? 2.4 : (1.5 / idx);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.exponentialRampToValueAtTime(amp, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(now); osc.stop(now + dur + 0.05);
+  });
+}
+
+function playChimeChord() {
+  ['宫', '角', '徵'].forEach((n, i) => setTimeout(() => playBellTone(n), i * 110));
+}
+
+function playDrumHit(heavy = false) {
+  const ctx = getAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(heavy ? 135 : 105, now);
+  osc.frequency.exponentialRampToValueAtTime(38, now + (heavy ? 0.5 : 0.3));
+  g.gain.setValueAtTime(heavy ? 0.36 : 0.22, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.55 : 0.35));
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(now); osc.stop(now + 0.6);
+}
+
+// ================= 3. 飘雪画布 =================
+(function initSnow() {
+  const c = document.getElementById("snowCanvas");
+  const ctx = c.getContext("2d");
+  let w, h, flakes = [];
+  function resize() {
+    const vp = document.getElementById("viewport");
+    w = c.width = vp.clientWidth;
+    h = c.height = vp.clientHeight;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  for (let i = 0; i < 48; i++) {
+    flakes.push({ x: Math.random()*w, y: Math.random()*h, r: Math.random()*1.8+0.6, vx: Math.random()*0.4-0.12, vy: Math.random()*0.65+0.25, a: Math.random()*0.45+0.15 });
+  }
+  function loop() {
+    ctx.clearRect(0, 0, w, h);
+    flakes.forEach(f => {
+      f.x += f.vx; f.y += f.vy;
+      if (f.y > h) { f.y = -4; f.x = Math.random()*w; }
+      if (f.x > w) f.x = 0;
+      if (f.x < 0) f.x = w;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(242,234,220,${f.a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+// ================= 4. 核心游戏数据 =================
+const EVIDENCE_DB = {
+  ev_cup: {
+    id: 'ev_cup', img: 'ev_cup', name: '鎏金赝爵', room: '正厅茶席', tag: '器物破绽',
+    desc: '通体浮夸鎏金、纹饰杂乱，底座竟刻有江南私坊商记，与内府宣德、永乐规制相去甚远。',
+    lore: '【明代器道考】明代宫廷祭器与士人雅器皆尚素雅法度，绝无市井堆金砌玉之俗气，此物显系外人仓促掉包之赝品。'
+  },
+  ev_tea: {
+    id: 'ev_tea', img: 'ev_tea', name: '素面紫砂与第四盏', room: '正厅茶席', tag: '现场异象',
+    desc: '紫砂壶壁尚存余温，茶盘旁却多出一只未曾入口的白瓷空盏——除了你、顾明远与沈清婉，亥时正厅还来过第四个人。',
+    lore: '【明代茶礼考】明初废团茶兴散茶，重紫砂素壶养茶性。第四盏未饮即走，说明来客匆忙离席或另有所图。'
+  },
+  ev_letter: {
+    id: 'ev_letter', img: 'ev_letter', name: '倒印朱蜡密帖', room: '正厅茶席', tag: '核心暗记',
+    desc: '礼部移交密帖的火漆朱印竟被刻意盖在右侧且上下倒置！熟悉《大明集礼》之人绝不会犯此低级错误。',
+    lore: '【礼制暗语考】明代“吉礼尚左、凶礼尚右”。官文倒盖右印，乃礼部旧例中的“危急示警”——说明经手人正遭胁迫，暗中向主家求救！'
+  },
+  ev_seal: {
+    id: 'ev_seal', img: 'ev_seal', name: '残留矿彩的假印匣', room: '藏书阁书案', tag: '颜料痕迹',
+    desc: '漆匣内的铜印棱角全新，系近两日私铸。印钮缝隙中却粘着一抹极淡的石青矿物质颜料——那正是内府古画修复专用色料。',
+    lore: '【装裱颜料考】明代内府修补古画多用天然石青、石绿研末调胶，常人难得一见，此物直指古画修复女史沈清婉。'
+  },
+  ev_scroll: {
+    id: 'ev_scroll', img: 'ev_scroll', name: '明初山水残卷（金图夹层）', room: '藏书阁书案', tag: '护脉核心',
+    desc: '借案头烛火自纸背透照，斑驳山水夹层赫然浮现金色大殿与青铜编钟密图！正是明十三陵定陵大典的礼乐地宫方位图！',
+    lore: '【定陵密图考】书画“揭裱夹藏”乃明代秘传护宝之法。金图边角显出五音残谱：“正宫起调，上生清徵，下生商音，再鸣清羽，终归角声。”'
+  },
+  ev_ink: {
+    id: 'ev_ink', img: 'ev_ink', name: '烧焦调令残纸', room: '藏书阁书案', tag: '文书残证',
+    desc: '砚台墨汁未干，笔洗水底沉着半张被仓促焚毁的官文残角，隐约可辨“……急取金图，毋使礼部留证……”字样。',
+    lore: '【明代公文考】残纸质地厚韧带暗纹，乃北镇抚司密件专用皮纸，绝非礼部清雅堂日常用笺。'
+  },
+  ev_box: {
+    id: 'ev_box', img: 'ev_box', name: '反向割封的朱漆礼匣', room: '西厢礼器库', tag: '盗器手法',
+    desc: '盛放永乐金玉圭的朱漆礼匣已被撬开，盒底绒槽空荡；但封条边缘却是被利刃利落划断，旁勾着一丝暗灰织锦飞鱼纹线头。',
+    lore: '【织锦形制考】明代飞鱼服以暗铁灰配暗朱丝线织云蟒纹，惟锦衣卫百户以上武官奉赐方得穿着。'
+  },
+  ev_token: {
+    id: 'ev_token', img: 'ev_token', name: '龙涎灰与断齿象牙腰牌', room: '西厢礼器库', tag: '致命铁证',
+    desc: '香炉旁散落非礼部规制的宫廷龙涎香灰，桌角压着半枚撞断齿角的象牙腰牌，背面阴刻“北镇抚司·陆”半字！',
+    lore: '【锦衣卫腰牌考】明代锦衣卫官校出入禁地必佩牙牌为凭。此牌崩角新鲜，正是陆镇匆忙撬匣时被匣盖磕落。'
+  },
+  ev_jade_gui: {
+    id: 'ev_jade_gui', img: 'ev_jade_gui', name: '定陵真金玉圭', room: '西厢礼器库（编钟暗格）', tag: '镇堂真器',
+    desc: '按残卷五音古律敲响青铜编钟后，编钟底座弹开暗格——真正的永乐御制金玉圭安然无恙，温润清光流转，从未失窃！',
+    lore: '【礼器玉圭考】《大明集礼》载，天子及重臣大典执圭以明德。顾明远早已借“五音编钟”巧设礼乐暗格，将真品移花接木藏于声律之中。'
+  },
+  ev_boot: {
+    id: 'ev_boot', img: 'ev_boot', name: '雪地铁钉官靴足印', room: '竹影雪廊', tag: '行踪铁证',
+    desc: '雪阶上一串深沉宽大的足印自西厢礼器库直通外院朱门，鞋底清晰印着六枚武官防滑铁钉纹路，步履匆忙。',
+    lore: '【明代鞋履考】文官冬日多穿素面皂靴，唯有锦衣卫巡夜武官靴底嵌有六枚铁钉防滑，绝不可能属于文弱女史或顾明远。'
+  },
+  ev_hairpin: {
+    id: 'ev_hairpin', img: 'ev_hairpin', name: '雪中素青玉簪', room: '竹影雪廊', tag: '女史遗物',
+    desc: '栏杆雪堆里半埋着一支素青玉簪，簪尾微裂，正是修复女史沈清婉今夜原本挽发所用。周围雪面有短暂拉扯痕迹。',
+    lore: '【明代首饰考】此簪素雅无华，为内府女史常饰。她今夜在雪廊曾与铁靴之人正面冲突，仓皇间遗落玉簪。'
+  }
+};
+
+const TOTAL_EV = Object.keys(EVIDENCE_DB).length;
+
+const ROOMS = {
+  tea: {
+    id: 'tea', name: '清雅堂正厅 · 茶席', getSceneKey: () => 'scene_tea', npcHere: 'gu',
+    shortDesc: '烛火摇曳的呈堂茶案，摆着赝杯、素壶与一封朱蜡密帖。',
+    entryCameo: null,
+    hotspots: [
+      { id: 'hs_cup', x: 15, y: 55, label: '鎏金华杯', evId: 'ev_cup',
+        comment: '这只鎏金高杯俗艳刺目，底款竟是江南私坊印记——有人故意拿赝品摆在案头搅乱视听！' },
+      { id: 'hs_tea', x: 41, y: 67, label: '紫砂茶席', evId: 'ev_tea',
+        comment: '紫砂壶还温热着，白瓷空盏尚冒微烟——除了你、顾明远与沈清婉，亥时正厅还来过第四位不速之客。' },
+      { id: 'hs_letter', x: 69, y: 71, label: '朱蜡密帖', evId: 'ev_letter',
+        comment: '慢着！这封密帖的火漆朱印盖在右侧且上下倒置——明代“吉礼尚左，凶礼尚右”，这是内行人在暗中示警！' }
+    ]
+  },
+  scroll: {
+    id: 'scroll', name: '藏书阁 · 书案', getSceneKey: () => 'scene_scroll', npcHere: 'shen',
+    shortDesc: '摊开着明初山水残卷、私铸铜印漆匣与尚湿的徽墨砚台。',
+    entryCameo: {
+      speaker: '沈清婉', role: '内府古画修复女史', portrait: () => state.flags.shenBroken ? 'shen_shaken' : 'shen_calm',
+      portraitTag: '沈清婉 · 烛下修卷',
+      text: '（她从残卷前抬眸，神色克制却指尖微紧）“藏书阁案头纸墨未干，阁下请自便。只是这明初残卷脆若蝉翼，切莫以烛火逼得太近……”'
+    },
+    hotspots: [
+      { id: 'hs_seal', x: 19, y: 62, label: '铜印漆匣', evId: 'ev_seal',
+        comment: '敞开的描金漆匣里藏着一枚新铸假铜印，缝隙里竟粘着微弱的石青矿彩——那是修复古画才会用到的颜料！' },
+      { id: 'hs_scroll', x: 52, y: 69, label: '山水残卷（烛火透视）', evId: 'ev_scroll', triggersLit: true,
+        comment: '你将案头烛火轻移至卷背细查——古旧卷轴夹层竟透出微光，暗藏定陵大殿与五音编钟密图！角隅隐现古谱：“正宫起调，上生清徵，下生商音，再鸣清羽，终归角声。”' },
+      { id: 'hs_ink', x: 86, y: 68, label: '徽墨笔洗', evId: 'ev_ink',
+        comment: '青玉笔洗旁端砚黑墨未干，洗底沉着半张烧焦的密件皮纸，隐约写着“急取金图，毋使礼部留证”……这是北镇抚司的用纸！' }
+    ]
+  },
+  vault: {
+    id: 'vault', name: '西厢礼器库', getSceneKey: () => 'scene_vault', npcHere: 'gu',
+    shortDesc: '静立着青铜编钟架、被撬开的暗金礼匣与余烟袅袅的香炉。',
+    entryCameo: {
+      speaker: '顾明远', role: '礼部主事', portrait: () => state.flags.guTrust ? 'gu_warm' : 'gu',
+      portraitTag: '顾明远 · 提灯察库',
+      text: '（提灯照向左侧编钟架与空匣）“贼人只顾撬匣，却未碰过那架五音编钟。礼乐相合之处，往往藏着真正的乾坤。”'
+    },
+    hotspots: [
+      { id: 'hs_bells', x: 16, y: 40, label: '五音青铜编钟（实景机关）', isPuzzle: true, evId: 'ev_jade_gui' },
+      { id: 'hs_box', x: 51, y: 68, label: '破损朱漆礼匣', evId: 'ev_box',
+        comment: '装永乐金玉圭的雕花礼匣被强行撬开，内格空荡，断封木刺上勾着一丝铁灰色飞鱼服锦线！' },
+      { id: 'hs_token', x: 82, y: 73, label: '香灰与象牙牌', evId: 'ev_token',
+        comment: '青铜香炉旁散着宫廷龙涎灰，案角压着半枚崩掉齿角的象牙腰牌——背面赫然阴刻着“北镇抚司·陆”！' }
+    ]
+  },
+  corridor: {
+    id: 'corridor', name: '竹影雪廊', getSceneKey: () => 'scene_corridor', npcHere: 'lu',
+    shortDesc: '通往西厢的积雪回廊，石阶足印斑驳，雪堆中微光隐现。',
+    entryCameo: {
+      speaker: '陆镇', role: '锦衣卫百户', portrait: () => 'lu_stern',
+      portraitTag: '陆镇 · 廊外冷视',
+      text: '（隔着飞雪冷冷按刀）“风雪这么大，阁下倒有闲情来数雪地脚印？子时三刻一到，若无铁证，可别怪本官不讲情面！”'
+    },
+    hotspots: [
+      { id: 'hs_boot', x: 31, y: 75, label: '雪地深足印', evId: 'ev_boot',
+        comment: '石阶上这一串官靴深印带六枚防滑铁钉，是锦衣卫巡夜武官制式，直接从西厢礼器库通向正门！' },
+      { id: 'hs_hairpin', x: 46, y: 77, label: '雪中玉饰遗物', evId: 'ev_hairpin',
+        comment: '栏杆雪堆里半埋着女史贴身摔裂的素青玉簪与发饰，在雪光下隐约反光——沈清婉今夜曾在此与人拉扯过！' },
+      { id: 'hs_door', x: 83, y: 54, label: '半掩竹门', evId: null, img: 'hs_door',
+        comment: '雕花格扇门被人故意卡住留了缝隙，门内暖烛摇曳，显然是有人预先暗中留门，好让真凶夜潜西厢。' }
+    ]
+  }
+};
+
+const TRUTHS = [
+  {
+    id: 'truth_shen', title: '真相一 · 女史暗警', pair: ['ev_letter', 'ev_hairpin'],
+    summary: '沈清婉并非死心塌地从贼：她在雪廊遭威胁掉落玉簪，被迫经手文书时，故意以“凶礼倒印”暗中向顾明远示警求救。',
+    hint: '把【正厅密帖的异常印记】与【雪廊遗落的贴身物件】合卷推演。'
+  },
+  {
+    id: 'truth_lu', title: '真相二 · 铁靴潜库', pair: ['ev_boot', 'ev_token'],
+    summary: '锦衣卫百户陆镇谎称全程守在门外，实则身着铁钉官靴潜入西厢盗器，匆忙间遗落断齿北镇抚司腰牌。',
+    hint: '把【雪廊的武官足迹】与【西厢炉边的身份铁证】合卷推演。'
+  },
+  {
+    id: 'truth_gui', title: '真相三 · 礼图双璧', pair: ['ev_scroll', 'ev_jade_gui'],
+    summary: '永乐真金玉圭从未落入贼手，早已藏在五音编钟暗格；与残卷夹层的定陵金图合璧，方为明日大典真凭。',
+    hint: '先在西厢破译【五音编钟机关】取出真器，再与【藏书阁山水残卷】合卷推演。'
+  }
+];
+
+const NPCS = {
+  gu: {
+    id: 'gu', name: '顾明远', role: '礼部仪制司主事',
+    getPortrait: () => state.flags.guTrust ? 'gu_warm' : 'gu',
+    getStatus: () => state.flags.guTrust ? '倾心托付' : '清冷审视',
+    intro: '清雅堂的灯火撑不到天亮。你查到了什么，不妨直说。',
+    topics: [
+      { q: '定陵礼器究竟是如何失窃的？',
+        a: '亥时三刻，西厢礼器库忽起异响。等我赶到时，朱漆匣已空，门外锦衣卫却恰在此时带人封锁清雅堂——世上哪有这般巧合的事？' },
+      { q: '你信得过古画修复女史沈清婉吗？',
+        a: '沈女史出身书香旧族，受召修补明初残卷半月有余，一向谨守古礼。今夜她神色虽稳，握笔的指尖却一直在抖……你若查到她的破绽，不妨拿去当面问她。' },
+      { q: '残卷里提到五音古律，有何深意？',
+        a: '《大明集礼》云“礼以节之，乐以和之”。我朝宗庙重器常借声律设机——你若在藏书阁用烛火透照残卷见过金图残谱，去西厢编钟架前一试便知。' }
+    ],
+    presentMap: {
+      ev_letter: {
+        reply: '顾明远眸光骤然一凝：“吉礼尚左，凶礼尚右……沈女史倒盖朱印，竟是在向我示警！如此说来，她是被强权胁迫，并非真心叛礼！”',
+        effect: () => { grantPresentReward('gu_letter', 6, 6); state.flags.guTrust = true; renderNpcRoster(); }
+      },
+      ev_jade_gui: {
+        reply: '顾明远微不可察地舒展眉梢，低声赞道：“竟真被你按五音古律开出了暗格！不错，真圭早在入夜前便由我暗中移藏钟底。现在只差揪出潜库真凶，便能彻底反杀！”',
+        effect: () => { grantPresentReward('gu_gui', 8, 10); state.flags.guTrust = true; renderNpcRoster(); }
+      },
+      ev_token: {
+        reply: '顾明远冷笑一声：“北镇抚司断齿牙牌……好一个贼喊捉贼的陆百户！此物暂且收好，留到子时公堂之上，当众给他致命一击。”',
+        effect: () => { grantPresentReward('gu_token', 4, 8); }
+      }
+    }
+  },
+  shen: {
+    id: 'shen', name: '沈清婉', role: '内府古画修复女史',
+    getPortrait: () => state.flags.shenBroken ? 'shen_shaken' : 'shen_calm',
+    getStatus: () => state.flags.shenBroken ? '已破防·吐真情' : '温婉克制',
+    intro: '阁下既有礼部协查之责，小女子自当知无不言。只是夜深风寒，莫要误信了旁人的捕风捉影。',
+    topics: [
+      { q: '你今夜一直待在藏书阁修补残卷？',
+        a: '（微微欠身，神色镇定）正是。定陵残卷脆若蝉翼，亥时前后我都在灯下调和石青矿彩，未曾踏出半步。' },
+      { q: '正厅那只鎏金华杯与密帖，你可曾见过？',
+        a: '（指尖轻轻攥紧袖口）密帖……确是由我代为加盖火漆封缄。至于什么鎏金杯，我一介修画女史，不敢妄议礼部器物。' },
+      { q: '（需出示铁证破防后解锁）你为何冒险倒印示警？',
+        locked: () => !state.flags.shenBroken,
+        a: '（眼含泪光，声音微颤）陆镇拿我父当年修史获罪的旧卷相胁，逼我留开竹门、在假印上动了手脚……可我沈家世代守礼，岂能眼睁睁看着定陵礼图落入奸人之手？情急之下，我只能在封帖时倒盖凶礼右印，盼顾大人能看懂我的求救！' }
+    ],
+    presentMap: {
+      ev_hairpin: {
+        reply: '（沈清婉浑身猛地一震，眼眶瞬间泛红，素手轻扶襟口）“这、这支玉簪……你竟在竹影雪廊寻到了它！罢了……既已被阁下看穿，我便不再隐瞒——亥时那道竹门确是陆镇逼我留的缝，可我在正厅密帖上特意倒盖凶印，便是想给顾大人留一线生机！”',
+        effect: () => {
+          if (!state.flags.shenBroken) {
+            state.flags.shenBroken = true;
+            playDrumHit(true); flashScreen(); addStats(6, 10);
+            renderNpcRoster();
+            showToast('心理破防！沈清婉立绘切换并吐露惊天隐情');
+          }
+        }
+      },
+      ev_seal: {
+        reply: '（沈清婉脸色骤白，泪光在眼底打转）“漆匣里竟还留着我的石青矿彩……是，陆镇拿我全家性命相逼，命我帮他仿制印痕！可我真的未曾偷取真玉圭，我在密帖封蜡上留了倒印暗记，求阁下明察！”',
+        effect: () => {
+          if (!state.flags.shenBroken) {
+            state.flags.shenBroken = true;
+            playDrumHit(true); flashScreen(); addStats(6, 10);
+            renderNpcRoster();
+            showToast('心理破防！沈清婉坦白遭胁迫经过');
+          }
+        }
+      },
+      ev_letter: {
+        reply: '（她瞳孔微缩，声音低得几乎听不见）“阁下竟也懂得‘凶礼尚右’的旧例……若你再寻到我在雪廊落下的物件，或许就能明白我今夜的身不由己。”',
+        effect: () => { grantPresentReward('shen_letter', 4, 4); }
+      }
+    }
+  },
+  lu: {
+    id: 'lu', name: '陆镇', role: '锦衣卫北镇抚司百户',
+    getPortrait: () => 'lu_stern',
+    getStatus: () => state.flags.luAlerted ? '戒备按刀' : '封门审视',
+    intro: '（手按绣春刀柄，目光如鹰隼般冷峻）阁下慢查便是。子时三刻一到，若交不出永乐金玉圭，这清雅堂上下，一个也走不了。',
+    topics: [
+      { q: '你为何恰好在失窃当夜带兵围住清雅堂？',
+        a: '锦衣卫缉事向来风闻奏事。本官早得密报，礼部有人勾结外人偷换定陵祭器——如今人赃并获，岂不正好？' },
+      { q: '听说北镇抚司官靴冬日嵌铁钉，确有此事？',
+        a: '（冷哼一声）本官整夜立在朱门之外吹风踏雪，连这二门门槛都没迈过半步！阁下有空查靴子，不如早点替顾主事备好认罪画押。' },
+      { q: '你身上这股淡淡的龙涎香，倒不似寻常军伍所有。',
+        a: '（眼神陡然一厉）御前赏赐之物，也是你一介白衣能随意打听的？小心祸从口出！' }
+    ],
+    presentMap: {
+      ev_token: {
+        reply: '（陆镇脸色骤沉，拇指“铿”地推开绣春刀半寸！）“你从何处捡来这半块烂牙牌？！休想拿伪造之物构陷朝廷命官！若无确凿全证，本官现在便拿你下诏狱！”（幸好你沉住气拱手退半步，暂未打草惊蛇——此物须待公堂一击必杀！）',
+        effect: () => { playDrumHit(true); shakeViewport(); grantPresentReward('lu_token', 4, 8); state.flags.luAlerted = true; renderNpcRoster(); }
+      },
+      ev_boot: {
+        reply: '（陆镇皮笑肉不笑）“京城穿铁钉官靴的校尉没有一千也有八百，凭几行雪地脚印就想攀咬本官？未免太儿戏了些。”',
+        effect: () => { grantPresentReward('lu_boot', 2, 5); }
+      },
+      ev_ink: {
+        reply: '（陆镇眼底闪过一丝杀意，随即冷冷压下）“烧成灰的碎纸也敢拿来当证据？待子时升堂，看你还有什么花样。”',
+        effect: () => { grantPresentReward('lu_ink', 2, 6); }
+      }
+    }
+  }
+};
+
+const CONFRONT_STEPS = [
+  {
+    title: '【第一轮举证 · 击破同党诬陷】',
+    speaker: '陆镇', portrait: 'lu_stern',
+    speech: '子时已到！顾明远勾结女史沈清婉偷换赝杯、伪造礼部密帖——密帖火漆完好，沈清婉自始至终就是从犯同党，你们还有何话可说？',
+    lieHighlight: '“密帖火漆完好，沈清婉自始至终就是从犯同党！”',
+    validIds: ['truth_shen', 'ev_letter', 'ev_hairpin'],
+    stamp: '一礼破妄',
+    successBeats: [
+      { speaker: '你', role: '礼部协查', portrait: 'gu', portraitTag: '顾明远 · 颔首赞许', text: '陆百户好大的官威，却连《大明集礼》最浅的规矩都没看懂！密帖火漆倒盖右侧，乃“凶礼示警”之暗记！' },
+      { speaker: '沈清婉', role: '内府女史', portrait: 'shen_shaken', portraitTag: '沈清婉 · 含泪指证', text: '（鼓起勇气踏前一步，泪落有声）不错！陆镇在竹影雪廊以我父旧案相胁，逼我留门作伪——是我故意倒盖朱印，向顾大人求救！' },
+      { speaker: '陆镇', role: '锦衣卫百户', portrait: 'lu_stern', portraitTag: '陆镇 · 强自镇定', text: '（脸色铁青）一派胡言！空口白牙便想反咬本官？本官整夜守在朱门外，从未进过西厢半步！' }
+    ]
+  },
+  {
+    title: '【第二轮举证 · 撕碎不在场谎言】',
+    speaker: '陆镇', portrait: 'lu_stern',
+    speech: '就算这女史狡辩又如何？本官整夜在门外督守，根本未曾踏足西厢礼器库一步，你们凭什么指认本官盗器？！',
+    lieHighlight: '“本官整夜在门外督守，从未踏足西厢礼器库一步！”',
+    validIds: ['truth_lu', 'ev_token', 'ev_boot'],
+    stamp: '铁证如山',
+    successBeats: [
+      { speaker: '你', role: '礼部协查', portrait: 'lu_stern', portraitTag: '陆镇 · 脸色骤变', text: '未曾踏足西厢？那雪廊直通库房的六钉官靴深印是谁的？香炉旁沾着御赐龙涎灰、刻着“北镇抚司·陆”的断齿牙牌，又是谁磕落的？！' },
+      { speaker: '顾明远', role: '礼部主事', portrait: 'gu', portraitTag: '顾明远 · 清冷斥责', text: '（缓步走出，声音清冷如玉击冰）礼匣木刺上还勾着百户飞鱼服的暗灰锦线。陆镇，你奉幕后之人密令盗取定陵金图，还要抵赖到几时？' },
+      { speaker: '陆镇', role: '锦衣卫百户', portrait: 'lu_stern', portraitTag: '陆镇 · 困兽犹斗', text: '（猛然按刀狂笑）好……算你们有点本事！可那又怎样？！永乐真金玉圭已经没了踪影，明日定陵大典无器可用，顾明远依旧难逃欺君死罪！' }
+    ]
+  },
+  {
+    title: '【第三轮举证 · 亮出镇堂双璧】',
+    speaker: '陆镇', portrait: 'lu_stern',
+    speech: '满堂诸位都看见了！朱漆礼匣早已空空如也，真金玉圭不知去向——明日大典失器，顾明远一样要满门抄斩！',
+    lieHighlight: '“真金玉圭不知去向，明日大典无器可用！”',
+    validIds: ['truth_gui', 'ev_jade_gui', 'ev_scroll'],
+    stamp: '礼乐长鸣',
+    successBeats: [
+      { speaker: '你', role: '礼部协查', portrait: 'gu_warm', portraitTag: '顾明远 · 抚卷微笑', text: '谁说真器已失？！残卷夹层藏有定陵金图与五音古谱，而真正的永乐金玉圭，早已借编钟声律藏于暗格——此刻便在堂前！' },
+      { speaker: '顾明远', role: '礼部主事', portrait: 'gu_warm', portraitTag: '顾明远 · 朗然展卷', text: '（朗然展卷，捧出温润流光的真金玉圭）礼以载道，乐以护器。陆镇，你只懂刀锋胁迫，却读不懂这千年礼乐的堂正人心。来人，将窃贼拿下！' },
+      { speaker: '旁白', role: '风雪渐歇', portrait: 'gu_warm', portraitTag: '顾明远 · 雪夜尘定', text: '随着堂外礼部仪仗与巡城御史赶至，陆镇失魂落魄弃刀就擒。雪夜僵局终破，清雅堂灯火复明……' }
+    ]
+  }
+];
+
+// ================= 5. 游戏状态与控制器 =================
+const state = {
+  phase: 'cover',
+  li: 60, ji: 60,
+  startTime: 0, timerInterval: null,
+  currentSceneKey: 'bg', currentPortraitKey: null, currentRoom: 'tea',
+  visitedRooms: new Set(),
+  inspectedHotspots: new Set(),
+  evidence: [], truths: [],
+  deduceSlotA: null, deduceSlotB: null,
+  bellSolved: false, bellInput: [],
+  flags: { guTrust: false, shenBroken: false, luAlerted: false, scrollLit: false },
+  presentedRewards: new Set(),
+  selectedPresentEv: null,
+  dialogueQueue: [], onDialogueDone: null,
+  typingTimer: null, isTyping: false, fullLine: '',
+  confrontIdx: 0,
+  api: { url: '', key: '', model: '' },
+  endingData: null
+};
+
+const $ = id => document.getElementById(id);
+
+function showToast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function shakeViewport() {
+  const vp = $("viewport");
+  vp.classList.remove('shake');
+  void vp.offsetWidth;
+  vp.classList.add('shake');
+}
+
+function flashScreen() {
+  const fx = $("stampFx");
+  $("stampText").textContent = '破防！';
+  fx.classList.add('show');
+  setTimeout(() => fx.classList.remove('show'), 750);
+}
+
+function showStampFx(text) {
+  const fx = $("stampFx");
+  $("stampText").textContent = text;
+  fx.classList.add('show');
+  playDrumHit(true);
+  setTimeout(() => playChimeChord(), 160);
+  shakeViewport();
+  setTimeout(() => fx.classList.remove('show'), 1100);
+}
+
+function addStats(dLi, dJi) {
+  state.li = Math.max(0, Math.min(100, state.li + dLi));
+  state.ji = Math.max(0, Math.min(100, state.ji + dJi));
+  $("liVal").textContent = state.li;
+  $("jiVal").textContent = state.ji;
+  $("liBar").style.width = state.li + '%';
+  $("jiBar").style.width = state.ji + '%';
+}
+
+function grantPresentReward(key, dLi, dJi) {
+  if (state.presentedRewards.has(key)) return;
+  state.presentedRewards.add(key);
+  addStats(dLi, dJi);
+}
+
+function startTimer() {
+  state.startTime = Date.now();
+  clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(() => {
+    const sec = Math.floor((Date.now() - state.startTime) / 1000);
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    $("timerPill").textContent = `${m}:${s}`;
+  }, 1000);
+}
+
+function setSceneBg(key, immediate = false) {
+  state.currentSceneKey = key;
+  const layer = $("sceneLayer");
+  layer.style.transformOrigin = '50% 50%';
+  layer.style.transform = 'scale(1)';
+  layer.classList.remove('zoomed');
+  const url = ASSETS[key] || ASSETS.bg;
+  if (immediate) {
+    layer.style.backgroundImage = `url("${url}")`;
+    return;
+  }
+  layer.style.opacity = '0.25';
+  setTimeout(() => {
+    layer.style.backgroundImage = `url("${url}")`;
+    layer.style.opacity = '1';
+  }, 160);
+}
+
+function zoomSceneTo(xPct, yPct) {
+  const layer = $("sceneLayer");
+  layer.style.transformOrigin = `${xPct}% ${yPct}%`;
+  layer.style.transform = 'scale(1.42)';
+  layer.classList.add('zoomed');
+}
+
+function resetSceneZoom() {
+  const layer = $("sceneLayer");
+  layer.style.transformOrigin = '50% 50%';
+  layer.style.transform = 'scale(1)';
+  layer.classList.remove('zoomed');
+}
+
+function setPortrait(key, tagText) {
+  const stage = $("portraitStage");
+  if (!key) {
+    stage.classList.remove('show');
+    state.currentPortraitKey = null;
+    return;
+  }
+  state.currentPortraitKey = key;
+  $("portraitImg").src = ASSETS[key + '_cut'] || ASSETS[key];
+  $("portraitTag").textContent = tagText || '';
+  stage.classList.add('show');
+}
+
+function playDialogue(beats, onDone) {
+  state.dialogueQueue = beats.slice();
+  state.onDialogueDone = onDone || null;
+  $("dialogueDock").style.display = 'flex';
+  nextDialogueBeat();
+}
+
+function nextDialogueBeat() {
+  if (state.isTyping) {
+    clearInterval(state.typingTimer);
+    state.isTyping = false;
+    $("dialogueText").textContent = state.fullLine;
+    $("continueCue").style.visibility = 'visible';
+    return;
+  }
+  if (state.dialogueQueue.length === 0) {
+    const cb = state.onDialogueDone;
+    state.onDialogueDone = null;
+    if (cb) cb();
+    return;
+  }
+  const beat = state.dialogueQueue.shift();
+  if (beat.scene) setSceneBg(beat.scene);
+  if (beat.portrait !== undefined) {
+    const pKey = typeof beat.portrait === 'function' ? beat.portrait() : beat.portrait;
+    setPortrait(pKey, beat.portraitTag || `${beat.speaker || ''}${beat.role ? ' · ' + beat.role : ''}`);
+  }
+  $("speakerName").textContent = beat.speaker || '旁白';
+  $("speakerRole").textContent = beat.role ? `· ${beat.role}` : '';
+  $("continueCue").style.visibility = 'hidden';
+
+  state.fullLine = beat.text;
+  state.isTyping = true;
+  let i = 0;
+  $("dialogueText").textContent = '';
+  clearInterval(state.typingTimer);
+  state.typingTimer = setInterval(() => {
+    i++;
+    $("dialogueText").textContent = state.fullLine.slice(0, i);
+    if (i >= state.fullLine.length) {
+      clearInterval(state.typingTimer);
+      state.isTyping = false;
+      $("continueCue").style.visibility = 'visible';
+    }
+  }, 22);
+}
+
+$("dialogueDock").onclick = () => {
+  if (state.phase === 'explore' && state.dialogueQueue.length === 0 && !state.isTyping && !state.onDialogueDone) return;
+  nextDialogueBeat();
+};
+
+// 渲染探索底部三角色高清立绘头像卡
+function renderNpcRoster() {
+  const wrap = $("npcRoster");
+  const curRoom = ROOMS[state.currentRoom];
+  const canBreakShen = !state.flags.shenBroken && (state.evidence.includes('ev_hairpin') || state.evidence.includes('ev_seal'));
+  wrap.innerHTML = ['gu', 'shen', 'lu'].map(id => {
+    const npc = NPCS[id];
+    const pKey = npc.getPortrait();
+    const isHere = curRoom && curRoom.npcHere === id;
+    const brokenCls = (id === 'shen' && state.flags.shenBroken) ? ' broken' : '';
+    const alertBadge = (id === 'shen' && canBreakShen) ? '<span class="npc-alert-pill">可出示破绽</span>' : '';
+    return `
+      <button class="npc-card-btn ${isHere ? 'here' : ''}" onclick="openInterrogation('${id}')">
+        ${alertBadge}
+        <div class="npc-avatar"><img src="${ASSETS[pKey]}" alt="${npc.name}"/></div>
+        <div class="npc-meta">
+          <strong>${npc.name}</strong>
+          <small>${isHere ? '● 在此院落 · 点击盘问' : '点击传唤盘问'}</small>
+          <span class="npc-status${brokenCls}">${npc.getStatus()}</span>
+        </div>
+      </button>
+    `;
+  }).join('');
+}
+
+// ================= 6. 序幕 =================
+function startGame() {
+  $("coverScreen").style.display = 'none';
+  $("hudTop").style.display = 'flex';
+  playChimeChord();
+  startTimer();
+  state.phase = 'prologue';
+  $("locBadge").textContent = '序幕 · 朱门雪径';
+  setSceneBg('scene_gate', true);
+
+  playDialogue([
+    { speaker: '旁白', role: '万历腊月 · 亥时', portrait: null,
+      text: '大雪封锁了京西山路。明日便是明十三陵定陵大典，你奉师命冒雪赶赴清雅堂，却见门外锦衣卫火把森严。' },
+    { speaker: '陆镇', role: '锦衣卫百户', portrait: 'lu_stern', portraitTag: '陆镇 · 按刀封门',
+      text: '站住！内府密送的永乐金玉圭今夜在清雅堂失窃，满院皆为嫌犯——你这深夜闯门的白衣客，莫非正是来接应的内鬼？' },
+    { speaker: '顾明远', role: '礼部主事', portrait: 'gu', portraitTag: '顾明远 · 清冷审视',
+      text: '陆百户且慢动刀。此人既是礼部故人所荐，懂不懂古礼，一试便知——阁下，今夜大典前夕登堂见礼，你当以何仪相见？' }
+  ], showRitualChoices);
+}
+
+function showRitualChoices() {
+  const ov = $("choiceOverlay");
+  ov.innerHTML = `
+    <div class="choice-title">【序幕试礼 · 辨明吉凶】</div>
+    <div class="choice-sub">明代《大明集礼》严分吉凶之仪。请择一准确拱手仪态自证清白：</div>
+    <div class="ritual-grid">
+      <button class="ritual-card" onclick="pickRitual('left')">
+        <svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#d2ad68" stroke-width="1.5"/><path d="M18 36 C24 22, 42 22, 46 36 C40 42, 24 42, 18 36 Z" fill="rgba(90,163,150,0.35)" stroke="#f2eadc" stroke-width="2"/><path d="M22 30 L42 30" stroke="#d2ad68" stroke-width="2.5"/></svg>
+        <strong>拱手 · 左手在外</strong>
+        <small>身微前倾，左手轻包右手平胸一揖</small>
+      </button>
+      <button class="ritual-card" onclick="pickRitual('right')">
+        <svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#c5483d" stroke-width="1.5"/><path d="M18 36 C24 22, 42 22, 46 36 C40 42, 24 42, 18 36 Z" fill="rgba(197,72,61,0.28)" stroke="#f2eadc" stroke-width="2"/><path d="M26 24 L38 40" stroke="#c5483d" stroke-width="2.5"/></svg>
+        <strong>拱手 · 右手在外</strong>
+        <small>右手覆于左手之外，郑重沉揖</small>
+      </button>
+      <button class="ritual-card" onclick="pickRitual('long')">
+        <svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#d2ad68" stroke-width="1.2"/><path d="M32 16 L32 48 M22 26 L42 26" stroke="#f2eadc" stroke-width="2"/></svg>
+        <strong>高举齐眉长揖</strong>
+        <small>双手高举齐眉，自上而下深拜</small>
+      </button>
+      <button class="ritual-card" onclick="pickRitual('stand')">
+        <svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="#888" stroke-width="1.2"/><path d="M22 34 L42 34" stroke="#b5ae9e" stroke-width="2.5"/></svg>
+        <strong>袖手颔首静立</strong>
+        <small>不拘繁文，仅以目礼示意</small>
+      </button>
+    </div>
+  `;
+  ov.classList.add('show');
+}
+
+function pickRitual(choice) {
+  $("choiceOverlay").classList.remove('show');
+  let beats = [];
+  if (choice === 'left') {
+    addStats(15, 8); playChimeChord();
+    beats = [{ speaker: '顾明远', role: '礼部主事', portrait: 'gu_warm', portraitTag: '顾明远 · 眉梢微展',
+      text: '吉礼尚左，起手便见家学法度！陆百户，江湖草莽可装不出这份沉静气度。' }];
+  } else if (choice === 'right') {
+    addStats(-16, -4); playDrumHit(true); shakeViewport();
+    beats = [{ speaker: '顾明远', role: '礼部主事', portrait: 'gu', portraitTag: '顾明远 · 眉峰骤凛',
+      text: '右手在外乃凶丧之礼！大典前夕行此凶仪，险些让陆百户当场拿人——暂且随我入堂，以功折过！' }];
+  } else if (choice === 'long') {
+    addStats(6, 2); playBellTone('角');
+    beats = [{ speaker: '顾明远', role: '礼部主事', portrait: 'gu', portraitTag: '顾明远 · 沉吟审视',
+      text: '礼意虽敬，略嫌拘泥古板。不过尚知尊礼，准你入堂协查此案。' }];
+  } else {
+    addStats(-8, 6); playDrumHit(false);
+    beats = [{ speaker: '顾明远', role: '礼部主事', portrait: 'gu', portraitTag: '顾明远 · 目光微凉',
+      text: '倒有几分名士狂气。只是在这风雪死局里，光靠傲气可救不了满堂性命——进来吧。' }];
+  }
+
+  beats.push(
+    { speaker: '顾明远', role: '礼部主事', scene: 'bg', portrait: 'gu', portraitTag: '顾明远 · 授牌协查',
+      text: '距子时三刻尚余一炷香。这枚礼部协查令牌交予你——正厅茶席、藏书阁、西厢礼器库与竹影雪廊任你查验。' },
+    { speaker: '沈清婉', role: '内府古画修复女史', portrait: 'shen_calm', portraitTag: '沈清婉 · 温婉克制',
+      text: '（于廊下敛衽一福）小女子沈清婉，奉召修补定陵残卷。堂中物证繁杂，阁下若有疑问，随时可来盘问。' },
+    { speaker: '系统提示', role: '自由探案开启', portrait: null,
+      text: '【探案目标】穿梭四重院落搜集物证 → 破解西厢五音编钟机关 → 点击右侧角色卡盘问诸人并出示证物破防 → 在“推演台”合成全部 3 条核心真相，开启子时公堂对质！' }
+  );
+
+  playDialogue(beats, enterExploreMode);
+}
+
+// ================= 7. 自由探索模式 =================
+function enterExploreMode() {
+  state.phase = 'explore';
+  $("btnMap").style.display = 'inline-block';
+  $("btnBag").style.display = 'inline-block';
+  $("btnDeduce").style.display = 'inline-block';
+  $("btnNpc").style.display = 'inline-block';
+  $("exploreBar").classList.add('show');
+  setPortrait(null);
+  switchRoom('tea');
+}
+
+function switchRoom(roomId) {
+  closeModal();
+  resetSceneZoom();
+  state.currentRoom = roomId;
+  const r = ROOMS[roomId];
+  $("locBadge").textContent = `探案中 · ${r.name}`;
+  setSceneBg(r.getSceneKey());
+  renderNpcRoster();
+  updateHudCounts();
+
+  const firstTime = !state.visitedRooms.has(roomId);
+  state.visitedRooms.add(roomId);
+
+  if (firstTime && r.entryCameo) {
+    $("hotspotLayer").innerHTML = '';
+    $("exploreBar").classList.remove('show');
+    playDialogue([r.entryCameo], () => {
+      setPortrait(null);
+      $("exploreBar").classList.add('show');
+      renderHotspots(r);
+      setExploreCaption(`【${r.name}】`, r.shortDesc + '（点击画面中的发光处进行特写勘察）');
+    });
+  } else {
+    setPortrait(null);
+    $("exploreBar").classList.add('show');
+    renderHotspots(r);
+    setExploreCaption(`【${r.name}】`, r.shortDesc + '（点击画面中的发光处进行特写勘察）');
+  }
+}
+
+function setExploreCaption(title, text) {
+  $("speakerName").textContent = title;
+  $("speakerRole").textContent = '· 自由勘察模式';
+  $("dialogueText").textContent = text;
+  $("continueCue").style.visibility = 'hidden';
+}
+
+function renderHotspots(room) {
+  const layer = $("hotspotLayer");
+  layer.innerHTML = '';
+  room.hotspots.forEach(hs => {
+    const el = document.createElement('div');
+    const done = state.inspectedHotspots.has(hs.id);
+    el.className = 'hotspot' + (done ? ' inspected' : '');
+    el.style.left = hs.x + '%';
+    el.style.top = hs.y + '%';
+    el.innerHTML = `
+      <div class="hs-ring"><div class="hs-core"></div></div>
+      <div class="hs-label">${done ? '✓ ' : ''}${hs.label}</div>
+    `;
+    el.onclick = () => inspectHotspot(hs);
+    layer.appendChild(el);
+  });
+}
+
+function inspectHotspot(hs) {
+  if (hs.isPuzzle) {
+    zoomSceneTo(hs.x, hs.y);
+    setTimeout(() => openBellPuzzle(), 300);
+    return;
+  }
+
+  if (hs.triggersLit && !state.flags.scrollLit) {
+    state.flags.scrollLit = true;
+    playChimeChord();
+    showToast('烛火透照纸背！残卷夹层定陵金图显现！');
+  } else {
+    playBellTone(state.inspectedHotspots.has(hs.id) ? '角' : '徵');
+  }
+
+  zoomSceneTo(hs.x, hs.y);
+  state.inspectedHotspots.add(hs.id);
+
+  let ev = hs.evId ? EVIDENCE_DB[hs.evId] : null;
+  if (ev && !state.evidence.includes(ev.id)) {
+    state.evidence.push(ev.id);
+    addStats(2, 3);
+    if (!hs.triggersLit) showToast(`收入物证匣：【${ev.name}】`);
+  }
+  updateHudCounts();
+  renderHotspots(ROOMS[state.currentRoom]);
+
+  const imgKey = (ev && ev.img) || hs.img || (hs.triggersLit ? 'ev_scroll' : null);
+  const heroHtml = imgKey && ASSETS[imgKey]
+    ? `<div class="inspect-hero-wrap">
+         <img src="${ASSETS[imgKey]}" alt="${ev ? ev.name : hs.label}" />
+         <div class="inspect-hero-badge">${ev ? `${ev.room} · ${ev.tag}` : `${ROOMS[state.currentRoom].name} · 现场特写`}</div>
+       </div>`
+    : '';
+
+  $("modalBox").innerHTML = `
+    <div class="modal-head">
+      <h2>${ev ? ev.name : hs.label}</h2>
+      <button class="close-btn" onclick="closeInspectModal()">收起特写 (ESC)</button>
+    </div>
+    ${heroHtml}
+    <p style="font-size:15px;line-height:1.85;color:var(--paper);margin-bottom:14px;">${hs.comment}</p>
+    ${ev ? `
+      <div class="ev-lore" style="margin-bottom:16px;">
+        <strong>【物证记录 · ${ev.tag}】</strong><br/>${ev.desc}<br/><br/>
+        <span style="color:var(--gold);">${ev.lore}</span>
+      </div>
+    ` : ''}
+    <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+      ${ev ? `<button class="hud-btn" onclick="closeInspectModal(); openEvidenceBag('${ev.id}')">在物证匣查看</button>` : ''}
+      <button class="hud-btn primary" style="animation:none;background:var(--celadon-dark);border-color:var(--gold);" onclick="closeInspectModal()">继续勘察</button>
+    </div>
+  `;
+  $("modalMask").classList.add('show');
+}
+
+function closeInspectModal() {
+  closeModal();
+  resetSceneZoom();
+}
+
+function getReadyTruths() {
+  return TRUTHS.filter(t => !state.truths.includes(t.id) && state.evidence.includes(t.pair[0]) && state.evidence.includes(t.pair[1]));
+}
+
+function renderRoomPills() {
+  const wrap = $("roomPills");
+  if (!wrap) return;
+  const labels = { tea: '正厅茶席', scroll: '藏书阁', vault: '西厢礼器库', corridor: '竹影雪廊' };
+  wrap.innerHTML = ['tea', 'scroll', 'vault', 'corridor'].map(id => {
+    const r = ROOMS[id];
+    const total = r.hotspots.length;
+    const found = r.hotspots.filter(h => state.inspectedHotspots.has(h.id)).length;
+    const done = found === total;
+    const active = state.currentRoom === id;
+    return `<button class="room-pill ${active ? 'active' : ''} ${done ? 'done' : ''}" onclick="switchRoom('${id}')">
+      <span>${done ? '✓' : '◇'} ${labels[id]}</span>
+      <span class="pill-cnt">${found}/${total}</span>
+    </button>`;
+  }).join('');
+}
+
+function updateQuestGuide() {
+  const tipEl = $("exploreTip");
+  const goBtn = $("questGoBtn");
+  if (!tipEl || !goBtn || state.phase !== 'explore') return;
+
+  const setGuide = (htmlText, btnLabel, onClickFn, urgent = false) => {
+    tipEl.innerHTML = htmlText;
+    if (btnLabel && onClickFn) {
+      goBtn.style.display = 'inline-block';
+      goBtn.textContent = btnLabel;
+      goBtn.className = 'quest-go-btn' + (urgent ? ' urgent' : '');
+      goBtn.onclick = onClickFn;
+    } else {
+      goBtn.style.display = 'none';
+      goBtn.onclick = null;
+    }
+  };
+
+  // Priority 1: All 3 truths unlocked -> Confront!
+  if (state.truths.length >= 3) {
+    setGuide('<b>【大局已定】</b> 三大核心真相已全部推演成立，立即升堂当众击破陆镇！', '子时升堂对质 ▸', startConfrontation, true);
+    return;
+  }
+
+  // Priority 2: Have a ready deduction pair!
+  const readyTruths = getReadyTruths();
+  if (readyTruths.length > 0) {
+    setGuide(`<b>【可合卷推演】</b> 物证匣已集齐可印证线索（${readyTruths.length}条待破译），前往推演台还原真相！`, '打开推演台 ▸', openDeduceModal, true);
+    return;
+  }
+
+  // Priority 3: Check current room remaining hotspots
+  const cur = ROOMS[state.currentRoom];
+  const remainingHere = cur.hotspots.filter(h => !state.inspectedHotspots.has(h.id));
+  if (remainingHere.length > 0) {
+    // Special smart nudge: if only bell puzzle remains in vault AND player hasn't found ev_scroll yet!
+    if (state.currentRoom === 'vault' && remainingHere.length === 1 && remainingHere[0].isPuzzle && !state.evidence.includes('ev_scroll')) {
+      setGuide('<b>【线索指引】</b> 五音编钟需按古谱敲击——先去<b>藏书阁</b>烛火透视残卷获取五音暗谱！', '前往藏书阁 ▸', () => switchRoom('scroll'));
+      return;
+    }
+    const nextNames = remainingHere.map(h => h.label.replace(/（.*）/, '')).slice(0, 2).join('、');
+    setGuide(`<b>【本厅搜证】</b> 尚余 <b>${remainingHere.length}</b> 处发光线索（${nextNames}），点击画面光圈勘察。`, null, null);
+    return;
+  }
+
+  // Priority 4: If player has hairpin/seal and hasn't broken Shen yet
+  if (!state.flags.shenBroken && (state.evidence.includes('ev_hairpin') || state.evidence.includes('ev_seal'))) {
+    const breakEv = state.evidence.includes('ev_hairpin') ? 'ev_hairpin' : 'ev_seal';
+    setGuide('<b>【关键突破】</b> 已握住沈清婉的破绽！向她当面出示物证可攻破心防解锁真情。', '盘问沈清婉 ▸', () => openInterrogation('shen', null));
+    return;
+  }
+
+  // Priority 5: Current room done -> guide to next incomplete room in logical order (tea -> scroll -> vault -> corridor)
+  const roomOrder = ['tea', 'scroll', 'vault', 'corridor'];
+  const nextRoomId = roomOrder.find(id => ROOMS[id].hotspots.some(h => !state.inspectedHotspots.has(h.id)));
+  if (nextRoomId) {
+    const nr = ROOMS[nextRoomId];
+    if (nextRoomId === 'vault' && state.evidence.includes('ev_scroll') && !state.bellSolved) {
+      setGuide('<b>【破译机关】</b> 已从残卷取得五音暗谱！前往<b>西厢礼器库</b>敲响青铜编钟开启暗格。', '直达西厢 ▸', () => switchRoom('vault'));
+    } else {
+      setGuide(`<b>【本厅已毕】</b> 下一站前往<b>${nr.name}</b>继续搜证，或点击右上角卡片盘问诸人。`, `前往${nr.name.split(' · ')[0]} ▸`, () => switchRoom(nextRoomId));
+    }
+    return;
+  }
+
+  setGuide('<b>【收网阶段】</b> 四厅线索已搜齐，前往推演台合卷破译全部三大真相！', '打开推演台 ▸', openDeduceModal);
+}
+
+function updateHudCounts() {
+  $("bagCount").textContent = `${state.evidence.length}/${TOTAL_EV}`;
+  const readyCnt = getReadyTruths().length;
+  $("truthCount").innerHTML = `${state.truths.length}/3${readyCnt > 0 ? '<span class="btn-dot" title="有可合成真相"></span>' : ''}`;
+  const deduceBtn = $("btnDeduce");
+  if (deduceBtn) deduceBtn.classList.toggle('hint-glow', readyCnt > 0);
+  renderRoomPills();
+  renderNpcRoster();
+  updateQuestGuide();
+  if (state.truths.length >= 3 && state.phase === 'explore') {
+    $("btnConfront").style.display = 'inline-block';
+  }
+}
+
+// ================= 8. 院落地图 =================
+function openMapModal() {
+  let cardsHtml = '';
+  Object.values(ROOMS).forEach(r => {
+    const total = r.hotspots.length;
+    const found = r.hotspots.filter(h => state.inspectedHotspots.has(h.id)).length;
+    const url = ASSETS[r.getSceneKey()];
+    const hereNpc = r.npcHere ? NPCS[r.npcHere] : null;
+    const npcChip = hereNpc
+      ? `<div class="room-npc-chip"><img src="${ASSETS[hereNpc.getPortrait()]}" alt="${hereNpc.name}"/><span>${hereNpc.name}在此</span></div>`
+      : '';
+    cardsHtml += `
+      <div class="room-card ${state.currentRoom === r.id ? 'current' : ''}" style="background-image:url('${url}')" onclick="switchRoom('${r.id}')">
+        ${npcChip}
+        <div class="room-badge ${found === total ? 'done' : ''}">${found === total ? '✓ 已勘察完毕' : `线索 ${found}/${total}`}</div>
+        <h3>${r.name}</h3>
+        <p>${r.shortDesc}</p>
+      </div>
+    `;
+  });
+  $("modalBox").innerHTML = `
+    <div class="modal-head">
+      <h2>清雅堂雪夜全景图</h2>
+      <button class="close-btn" onclick="closeModal()">关闭地图</button>
+    </div>
+    <p style="font-size:13px;color:var(--text-dim);margin-bottom:14px;">点击任意院落自由穿梭搜证。集齐线索后，请前往【盘问诸人】与【推演台】还原真相。</p>
+    <div class="map-grid">${cardsHtml}</div>
+  `;
+  $("modalMask").classList.add('show');
+}
+
+// ================= 9. 实景五音青铜编钟机关 =================
+const BELL_TARGET = ['宫', '徵', '商', '羽', '角'];
+
+function openBellPuzzle() {
+  state.bellInput = [];
+  renderBellModal();
+  $("modalMask").classList.add('show');
+}
+
+function renderBellModal() {
+  const bells = [
+    { n: '宫', p: 'Do',  x: 25.4 },
+    { n: '商', p: 'Re',  x: 38.3 },
+    { n: '角', p: 'Mi',  x: 50.6 },
+    { n: '徵', p: 'Sol', x: 63.0 },
+    { n: '羽', p: 'La',  x: 75.8 }
+  ];
+  const hasScroll = state.evidence.includes('ev_scroll');
+  const slotsHtml = [0,1,2,3,4].map(i => `<div class="seq-slot ${state.bellInput[i] ? 'filled' : ''}">${state.bellInput[i] || '·'}</div>`).join('');
+  const bellsHtml = bells.map(b => `
+    <div class="bell-hitbox" id="bell_${b.n}" style="left:${b.x}%;" onclick="strikeBell('${b.n}')">
+      <div class="bell-tag">${b.n}</div>
+      <div class="bell-sub">${b.p}</div>
+    </div>
+  `).join('');
+
+  $("modalBox").innerHTML = `
+    <div class="modal-head">
+      <h2>西厢机关 · 五音青铜编钟</h2>
+      <button class="close-btn" onclick="closeInspectModal()">离开编钟架</button>
+    </div>
+    <div class="bell-stage">
+      <div class="bell-score">
+        ${state.bellSolved
+          ? '<strong style="color:var(--celadon)">✓ 暗格已开！</strong> 永乐御制《定陵真金玉圭》已收入物证匣。你仍可随意敲击图上青铜编钟试听明代五声音阶。'
+          : (hasScroll
+              ? '【残卷金图暗谱】：“<strong>正宫起调，上生清徵，下生商音，再鸣清羽，终归角声。</strong>”<br/><span style="font-size:12px;color:var(--text-dim);">按顺序直接点击画面上的五枚青铜编钟，以声律震开底座暗格！</span>'
+              : '五枚青铜编钟悬于紫檀架上，底座似乎藏有声律暗格。<br/><span style="color:var(--gold);font-size:12.5px;">提示：先去【藏书阁】用烛火透视山水残卷可得准确乐谱，或直接点钟试音！</span>'
+            )}
+      </div>
+      <div class="bell-scene-wrap" style="background-image:url('${ASSETS.scene_bells}')">
+        ${bellsHtml}
+      </div>
+      <div class="bell-seq" id="bellSeqRow">${slotsHtml}</div>
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <button class="hud-btn" onclick="state.bellInput=[];updateBellSlotsUI();">重置乐序</button>
+        <button class="hud-btn" onclick="replayBellInput()">试听已敲乐序</button>
+        <button class="hud-btn" onclick="showToast('残谱古律：宫 → 徵 → 商 → 羽 → 角')">查阅古律提示</button>
+        ${state.bellSolved ? `<button class="hud-btn primary" style="animation:none;" onclick="showJadeGuiReveal()">鉴赏定陵真金玉圭</button>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function updateBellSlotsUI() {
+  const row = document.getElementById('bellSeqRow');
+  if (!row) return;
+  row.innerHTML = [0,1,2,3,4].map(i => `<div class="seq-slot ${state.bellInput[i] ? 'filled' : ''}">${state.bellInput[i] || '·'}</div>`).join('');
+}
+
+function replayBellInput() {
+  const seq = state.bellInput.length > 0 ? state.bellInput : (state.bellSolved ? BELL_TARGET : []);
+  if (seq.length === 0) { showToast('请先点击画中青铜编钟敲出音律'); return; }
+  seq.forEach((n, idx) => {
+    setTimeout(() => {
+      playBellTone(n);
+      const el = document.getElementById('bell_' + n);
+      if (el) { el.classList.remove('ringing'); void el.offsetWidth; el.classList.add('ringing'); }
+    }, idx * 340);
+  });
+}
+
+function showJadeGuiReveal() {
+  const ev = EVIDENCE_DB.ev_jade_gui;
+  $("modalBox").innerHTML = `
+    <div class="modal-head">
+      <h2>暗格开启 · ${ev.name}</h2>
+      <button class="close-btn" onclick="closeInspectModal()">收入物证匣</button>
+    </div>
+    <div class="inspect-hero-wrap">
+      <img src="${ASSETS.ev_jade_gui}" alt="${ev.name}" />
+      <div class="inspect-hero-badge">西厢编钟暗格 · 镇堂真器</div>
+    </div>
+    <p style="font-size:15px;line-height:1.85;color:var(--paper);margin-bottom:14px;">
+      随着最后一声清角余音绕梁，紫檀编钟底座发出沉稳的机括声响，一道黑绒暗屉缓缓弹出——真正的永乐御制《定陵真金玉圭》静卧其间，玉色温润、金云流转，安然无恙！
+    </p>
+    <div class="ev-lore" style="margin-bottom:16px;">
+      <strong>【物证记录 · ${ev.tag}】</strong><br/>${ev.desc}<br/><br/>
+      <span style="color:var(--gold);">${ev.lore}</span>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+      <button class="hud-btn" onclick="openBellPuzzle()">返回编钟架试音</button>
+      <button class="hud-btn primary" style="animation:none;background:var(--celadon-dark);border-color:var(--gold);" onclick="closeInspectModal()">收好真器继续探案</button>
+    </div>
+  `;
+  $("modalMask").classList.add('show');
+}
+
+function strikeBell(note) {
+  playBellTone(note);
+  const el = document.getElementById('bell_' + note);
+  if (el) { el.classList.remove('ringing'); void el.offsetWidth; el.classList.add('ringing'); }
+  if (state.bellSolved) return;
+
+  state.bellInput.push(note);
+  updateBellSlotsUI();
+  if (state.bellInput.length < 5) return;
+
+  const ok = state.bellInput.every((v, i) => v === BELL_TARGET[i]);
+  if (ok) {
+    state.bellSolved = true;
+    state.inspectedHotspots.add('hs_bells');
+    if (!state.evidence.includes('ev_jade_gui')) {
+      state.evidence.push('ev_jade_gui');
+      addStats(10, 10);
+    }
+    updateHudCounts();
+    renderHotspots(ROOMS[state.currentRoom]);
+    setTimeout(() => {
+      playChimeChord();
+      showStampFx('五音合律');
+      showToast('咔哒！编钟暗格弹开，获得【定陵真金玉圭】！');
+      setTimeout(() => showJadeGuiReveal(), 650);
+    }, 320);
+  } else {
+    playDrumHit(false);
+    shakeViewport();
+    showToast('声律不合，暗格纹丝不动，请重试！');
+    setTimeout(() => { state.bellInput = []; updateBellSlotsUI(); }, 550);
+  }
+}
+
+// ================= 10. 物证匣 =================
+function openEvidenceBag(selectId) {
+  const chosen = selectId || state.evidence[0] || null;
+  renderBagModal(chosen);
+  $("modalMask").classList.add('show');
+}
+
+function renderBagModal(activeId) {
+  const listHtml = state.evidence.length === 0
+    ? '<div style="grid-column:span 2;color:var(--text-dim);padding:20px;">尚未收集任何物证，请点击场景中的发光处进行勘察。</div>'
+    : state.evidence.map(id => {
+        const e = EVIDENCE_DB[id];
+        return `<button class="ev-item ${activeId === id ? 'active' : ''}" onclick="renderBagModal('${id}')">
+          <div class="ev-thumb"><img src="${ASSETS[e.img]}" alt="${e.name}" /></div>
+          <div class="ev-item-info">
+            <div class="ev-tag">${e.room} · ${e.tag}</div>
+            <strong>${e.name}</strong>
+          </div>
+        </button>`;
+      }).join('');
+
+  const cur = activeId ? EVIDENCE_DB[activeId] : null;
+  $("modalBox").innerHTML = `
+    <div class="modal-head">
+      <h2>随身物证匣（已收集 ${state.evidence.length}/${TOTAL_EV}）</h2>
+      <button class="close-btn" onclick="closeModal()">关闭 (ESC)</button>
+    </div>
+    <div class="ev-layout">
+      <div class="ev-list">${listHtml}</div>
+      <div class="ev-detail">
+        ${cur ? `
+          <div>
+            <div class="ev-detail-hero"><img src="${ASSETS[cur.img]}" alt="${cur.name}" /></div>
+            <div style="font-size:12px;color:var(--celadon);margin-bottom:4px;">发现地点：${cur.room} · ${cur.tag}</div>
+            <h3>${cur.name}</h3>
+            <p style="margin-bottom:12px;">${cur.desc}</p>
+            <div class="ev-lore">${cur.lore}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button class="hud-btn" onclick="openInterrogation('shen', '${cur.id}')">出示给沈清婉</button>
+            <button class="hud-btn" onclick="openInterrogation('lu', '${cur.id}')">出示给陆镇</button>
+            <button class="hud-btn" onclick="openInterrogation('gu', '${cur.id}')">出示给顾明远</button>
+          </div>
+        ` : '<p style="color:var(--text-dim);">点选左侧物证查看高清微距特写与明代礼学考据，并可选择直接呈堂出示给在场人物。</p>'}
+      </div>
+    </div>
+  `;
+}
+
+// ================= 11. 三角色深度盘问 =================
+function openInterrogation(npcId, autoPresentEvId = null) {
+  renderInterroModal(npcId, null, autoPresentEvId);
+  $("modalMask").classList.add('show');
+}
+
+function renderInterroModal(npcId, replyText = null, autoPresentEvId = null) {
+  const npc = NPCS[npcId];
+  let actualReply = replyText || npc.intro;
+
+  if (autoPresentEvId) {
+    const ev = EVIDENCE_DB[autoPresentEvId];
+    const hit = npc.presentMap[autoPresentEvId];
+    if (hit) {
+      actualReply = `【出示：${ev.name}】\n` + hit.reply;
+      if (hit.effect) hit.effect();
+    } else {
+      playBellTone('商');
+      actualReply = `【出示：${ev.name}】\n${npc.name}扫了一眼，神色不动：“此物与我所知并无干系，阁下不妨另寻关键破绽。”`;
+    }
+  }
+
+  const pKey = npc.getPortrait();
+  const tabsHtml = ['gu', 'shen', 'lu'].map(id =>
+    `<button class="hud-btn" style="${id === npcId ? 'background:var(--celadon-dark);border-color:var(--gold);' : ''}" onclick="renderInterroModal('${id}')">${NPCS[id].name}</button>`
+  ).join('');
+
+  const topicsHtml = npc.topics.map((t, idx) => {
+    const isLocked = t.locked && t.locked();
+    if (isLocked) return `<button class="topic-btn" style="opacity:0.45;cursor:not-allowed;">🔒 ${t.q}</button>`;
+    return `<button class="topic-btn" onclick="askNpcTopic('${npcId}', ${idx})">▸ ${t.q}</button>`;
+  }).join('');
+
+  if (autoPresentEvId) state.selectedPresentEv = autoPresentEvId;
+  if (!state.selectedPresentEv || !state.evidence.includes(state.selectedPresentEv)) {
+    state.selectedPresentEv = state.evidence[0] || null;
+  }
+  const presentSelect = state.evidence.length > 0
+    ? `<div class="present-grid">
+         ${state.evidence.map(id => {
+           const e = EVIDENCE_DB[id];
+           const selCls = state.selectedPresentEv === id ? 'selected' : '';
+           return `<button class="present-card ${selCls}" onclick="selectPresentEv('${npcId}', '${id}')">
+             <img src="${ASSETS[e.img]}" alt="${e.name}" />
+             <span>${e.name}</span>
+           </button>`;
+         }).join('')}
+       </div>
+       <div style="display:flex;justify-content:flex-end;margin-top:9px;">
+         <button class="hud-btn primary" style="animation:none;" onclick="presentToNpc('${npcId}')">呈堂出示：【${EVIDENCE_DB[state.selectedPresentEv].name}】</button>
+       </div>`
+    : `<div style="font-size:12px;color:var(--text-dim);margin-top:8px;">搜集物证后，可在此直接点选物证卡片向对方出示以攻破心防。</div>`;
+
+  $("modalBox").innerHTML = `
+    <div class="modal-head">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <h2>人物盘问</h2>
+        ${tabsHtml}
+      </div>
+      <button class="close-btn" onclick="closeModal()">结束盘问</button>
+    </div>
+    <div class="interro-layout">
+      <div>
+        <div class="interro-portrait"><img src="${ASSETS[pKey]}" alt="${npc.name}" /></div>
+        <div style="text-align:center;margin-top:8px;">
+          <strong style="color:var(--gold);letter-spacing:2px;font-size:16px;">${npc.name}</strong>
+          <div style="font-size:12px;color:var(--text-dim);">${npc.role} · ${npc.getStatus()}</div>
+        </div>
+      </div>
+      <div>
+        <div class="interro-reply">${actualReply.replace(/\n/g, '<br/>')}</div>
+        <div style="font-size:12px;color:var(--gold);margin-bottom:6px;letter-spacing:1px;">选择追问话题：</div>
+        ${topicsHtml}
+        <div style="font-size:12px;color:var(--celadon);margin-top:12px;letter-spacing:1px;">出示随身物证（击中软肋可触发心理破防与立绘实时切换）：</div>
+        ${presentSelect}
+      </div>
+    </div>
+  `;
+}
+
+function askNpcTopic(npcId, idx) {
+  playBellTone('宫');
+  const t = NPCS[npcId].topics[idx];
+  renderInterroModal(npcId, `【追问：${t.q}】\n${t.a}`);
+}
+
+function selectPresentEv(npcId, evId) {
+  state.selectedPresentEv = evId;
+  playBellTone('宫');
+  renderInterroModal(npcId);
+}
+
+function presentToNpc(npcId) {
+  if (!state.selectedPresentEv) return;
+  renderInterroModal(npcId, null, state.selectedPresentEv);
+}
+
+// ================= 12. 推演台 =================
+function openDeduceModal() {
+  renderDeduceModal();
+  $("modalMask").classList.add('show');
+}
+
+function renderDeduceModal() {
+  const truthsHtml = TRUTHS.map(tr => {
+    const done = state.truths.includes(tr.id);
+    const pairImgs = done
+      ? `<div class="truth-thumbs">
+           <img src="${ASSETS[EVIDENCE_DB[tr.pair[0]].img]}" alt="" />
+           <img src="${ASSETS[EVIDENCE_DB[tr.pair[1]].img]}" alt="" />
+         </div>`
+      : '';
+    return `<div class="truth-card ${done ? 'unlocked' : ''}">
+      ${pairImgs}
+      <strong>${done ? '✓ ' : '◇ '}${tr.title}</strong>
+      <div>${done ? tr.summary : `<span style="color:var(--text-dim);">尚未推演 · ${tr.hint}</span>`}</div>
+    </div>`;
+  }).join('');
+
+  const renderSlot = (evId, label) => {
+    if (!evId) {
+      return `<small style="color:var(--text-dim);margin-bottom:3px;">${label}</small>
+              <strong style="color:var(--gold);font-size:13px;">点下方物证填入</strong>`;
+    }
+    const e = EVIDENCE_DB[evId];
+    return `<div class="d-slot-inner">
+              <div class="d-slot-thumb"><img src="${ASSETS[e.img]}" alt="${e.name}" /></div>
+              <div>
+                <small style="color:var(--text-dim);display:block;font-size:11px;">${label}（点击清空）</small>
+                <strong style="color:var(--gold);font-size:13.5px;">${e.name}</strong>
+              </div>
+            </div>`;
+  };
+
+  const pickers = state.evidence.map(id => {
+    const e = EVIDENCE_DB[id];
+    const picked = (state.deduceSlotA === id || state.deduceSlotB === id);
+    return `<button class="ev-item ${picked ? 'active' : ''}" onclick="pickForDeduce('${id}')">
+      <div class="ev-thumb" style="width:48px;height:36px;"><img src="${ASSETS[e.img]}" alt="${e.name}" /></div>
+      <div class="ev-item-info">
+        <div class="ev-tag">${e.room}</div>
+        <strong style="font-size:12.5px;">${e.name}</strong>
+      </div>
+    </button>`;
+  }).join('');
+
+  $("modalBox").innerHTML = `
+    <div class="modal-head">
+      <h2>案卷线索推演台（已破译 ${state.truths.length}/3）</h2>
+      <button class="close-btn" onclick="closeModal()">关闭 (ESC)</button>
+    </div>
+    <div class="truth-list">${truthsHtml}</div>
+    <div class="deduce-slots">
+      <div class="d-slot ${state.deduceSlotA ? 'filled' : ''}" onclick="state.deduceSlotA=null;renderDeduceModal();">
+        ${renderSlot(state.deduceSlotA, '线索甲')}
+      </div>
+      <div style="text-align:center;">
+        <button class="hud-btn primary" style="animation:none;padding:10px 18px;" onclick="runDeduction()">合卷推演</button>
+      </div>
+      <div class="d-slot ${state.deduceSlotB ? 'filled' : ''}" onclick="state.deduceSlotB=null;renderDeduceModal();">
+        ${renderSlot(state.deduceSlotB, '线索乙')}
+      </div>
+    </div>
+    <div style="font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">从已收集的物证中选择两件互相印证的线索：</div>
+    <div class="ev-list" style="max-height:215px;grid-template-columns:repeat(3,1fr);">
+      ${pickers || '<div style="grid-column:span 3;color:var(--text-dim);">暂未收集物证，请先在四个场景内勘察。</div>'}
+    </div>
+  `;
+}
+
+function pickForDeduce(id) {
+  if (state.deduceSlotA === id) { state.deduceSlotA = null; renderDeduceModal(); return; }
+  if (state.deduceSlotB === id) { state.deduceSlotB = null; renderDeduceModal(); return; }
+  if (!state.deduceSlotA) state.deduceSlotA = id;
+  else state.deduceSlotB = id;
+  playBellTone('宫');
+  renderDeduceModal();
+}
+
+function runDeduction() {
+  if (!state.deduceSlotA || !state.deduceSlotB) {
+    showToast('请先分别填入【线索甲】与【线索乙】');
+    return;
+  }
+  const pairSet = new Set([state.deduceSlotA, state.deduceSlotB]);
+  const hit = TRUTHS.find(t => pairSet.has(t.pair[0]) && pairSet.has(t.pair[1]));
+  if (hit) {
+    if (!state.truths.includes(hit.id)) {
+      state.truths.push(hit.id);
+      addStats(8, 10);
+      showStampFx('推演成立');
+      showToast(`解开核心真相：【${hit.title}】！`);
+      updateHudCounts();
+    } else {
+      showToast('该条真相已推演完成！');
+    }
+    state.deduceSlotA = null;
+    state.deduceSlotB = null;
+    renderDeduceModal();
+  } else {
+    playDrumHit(false);
+    shakeViewport();
+    showToast('这两件物证暂无法构成直接因果，请对照上方提示再试。');
+  }
+}
+
+// ================= 13. 公堂对质 =================
+function startConfrontation() {
+  closeModal();
+  resetSceneZoom();
+  state.phase = 'confront';
+  state.confrontIdx = 0;
+  $("hotspotLayer").innerHTML = '';
+  $("exploreBar").classList.remove('show');
+  $("btnMap").style.display = 'none';
+  $("btnDeduce").style.display = 'none';
+  $("btnNpc").style.display = 'none';
+  $("btnConfront").style.display = 'none';
+  $("locBadge").textContent = '终卷 · 子时公堂对质';
+  setSceneBg('scene_confront');
+
+  playDialogue([
+    { speaker: '旁白', role: '子时三刻 · 清雅堂正殿', portrait: null,
+      text: '更鼓三响，烛火通明。清雅堂大门洞开，飞雪卷入殿阶。顾明远、沈清婉与锦衣卫百户陆镇三方对峙。' },
+    { speaker: '顾明远', role: '礼部主事', portrait: 'gu', portraitTag: '顾明远 · 肃然落座',
+      text: '时辰已到。陆百户一口咬定清雅堂监守自盗——阁下，你手中既已握齐人证物证，便请当堂逐一破妄！' }
+  ], () => showConfrontStep(0));
+}
+
+function showConfrontStep(idx) {
+  state.confrontIdx = idx;
+  const step = CONFRONT_STEPS[idx];
+  setPortrait(step.portrait, `${step.speaker} · 强辞夺理`);
+  $("speakerName").textContent = step.speaker;
+  $("speakerRole").textContent = '· 公堂证词';
+  $("dialogueText").textContent = step.speech;
+  $("continueCue").style.visibility = 'hidden';
+
+  $("confrontStepTitle").textContent = step.title;
+  $("lieQuote").textContent = `漏洞证言：${step.lieHighlight}`;
+
+  const truthImgMap = { truth_shen: 'ev_letter', truth_lu: 'ev_token', truth_gui: 'ev_jade_gui' };
+  const distractorCandidates = ['ev_cup', 'ev_tea', 'ev_ink', 'ev_seal', 'ev_box'];
+  const collectedDistractors = distractorCandidates.filter(id => state.evidence.includes(id)).slice(0, 3);
+  const pool = [
+    ...TRUTHS.map(t => ({ id: t.id, label: `【真相】${t.title}`, img: truthImgMap[t.id] })),
+    ...collectedDistractors.map(id => ({ id, label: EVIDENCE_DB[id].name, img: EVIDENCE_DB[id].img }))
+  ];
+  const btns = $("confrontBtns");
+  btns.innerHTML = '';
+  pool.forEach(item => {
+    const b = document.createElement('button');
+    b.className = 'confront-proof-btn';
+    b.innerHTML = `<img src="${ASSETS[item.img]}" alt=""/><span>${item.label}</span>`;
+    b.onclick = () => submitConfrontProof(item.id);
+    btns.appendChild(b);
+  });
+  $("confrontPanel").classList.add('show');
+}
+
+function submitConfrontProof(pickedId) {
+  const step = CONFRONT_STEPS[state.confrontIdx];
+  if (step.validIds.includes(pickedId)) {
+    $("confrontPanel").classList.remove('show');
+    addStats(6, 10);
+    showStampFx(step.stamp);
+    setTimeout(() => {
+      playDialogue(step.successBeats, () => {
+        if (state.confrontIdx + 1 < CONFRONT_STEPS.length) showConfrontStep(state.confrontIdx + 1);
+        else enterFinalVerdict();
+      });
+    }, 650);
+  } else {
+    addStats(-6, -4);
+    playDrumHit(false);
+    shakeViewport();
+    showToast('陆镇冷笑：“此物与我刚才所言何干？”——请瞄准红字漏洞选择对应真相！');
+  }
+}
+
+// ================= 14. 终局自由辞令 =================
+function enterFinalVerdict() {
+  state.phase = 'verdict';
+  $("locBadge").textContent = '终幕 · 以礼定局';
+  setSceneBg('bg');
+  playDialogue([
+    { speaker: '顾明远', role: '礼部主事', portrait: 'gu_warm', portraitTag: '顾明远 · 尚左拱手致敬',
+      text: '今夜若非阁下明察秋毫，定陵礼图险遭劫难。顾某在此以吉礼尚左致谢！' },
+    { speaker: '顾明远', role: '礼部主事', portrait: 'gu_warm', portraitTag: '顾明远 · 终极一问',
+      text: '尚有一桩未决之事，愿听阁下高论：沈女史遭胁迫作伪却以凶礼倒印示警，按律当恤还是当惩？而这六百年斑驳残卷与古礼，明日之后，又当如何“文脉新生”？' }
+  ], showVerdictInput);
+}
+
+function showVerdictInput() {
+  const ov = $("choiceOverlay");
+  ov.innerHTML = `
+    <div class="verdict-box">
+      <div class="choice-title" style="margin-bottom:4px;">【终局判词 · 自由辞令定局】</div>
+      <div class="choice-sub" style="margin-bottom:8px;">你的辞令将由礼乐语义引擎${state.api.key ? '（已启用实时大模型）' : '（内置深度裁判，可点右上角接入OpenDev大模型）'}即时裁定结局：</div>
+      <div class="verdict-chips">
+        <button class="v-chip" onclick="fillVerdict(this.textContent)">沈女史以凶印守节，情有可原，当宽恤留用；至于残卷古礼，唯有守其风骨而续当代人心，方为文脉新生。</button>
+        <button class="v-chip" onclick="fillVerdict(this.textContent)">功过宜分明：沈女史破局有功当减免重罪，然法度不可废；礼乐传承亦如是，先敬畏旧痕法度，再以今人意气续活。</button>
+        <button class="v-chip" onclick="fillVerdict(this.textContent)">礼非死律，乃护人之心！今夜若无破格变通与声律巧思，真圭早已失落——留白处正待今人放手重写新篇。</button>
+      </div>
+      <div class="verdict-input-row">
+        <textarea id="verdictInput" placeholder="请写下你的终局辞令（可点选上方词牌，或自由书写你对‘人情法度’与‘文脉新生’的回答）……"></textarea>
+        <button class="hud-btn primary" id="verdictSubmitBtn" style="animation:none;padding:0 24px;font-size:15px;" onclick="submitFinalVerdict()">落言<br/>定局</button>
+      </div>
+    </div>
+  `;
+  ov.classList.add('show');
+}
+
+function fillVerdict(txt) {
+  const el = document.getElementById('verdictInput');
+  if (el) el.value = txt;
+}
+
+async function submitFinalVerdict() {
+  const txt = (document.getElementById('verdictInput')?.value || '').trim();
+  if (!txt) { showToast('请先点选词牌或输入你的终局辞令'); return; }
+  const btn = document.getElementById('verdictSubmitBtn');
+  btn.disabled = true; btn.innerHTML = '裁定<br/>之中';
+
+  let verdictRes = null;
+  if (state.api.url && state.api.key) {
+    try {
+      const prompt = `你是明代青年礼部主事顾明远。刚刚破获定陵金玉圭失窃案，你问玩家：“沈女史被胁迫作伪却倒印求救当恤当惩？千年残卷古礼当如何新生？”玩家回答：“${txt}”。请严格返回JSON：{"dLi":-15到15整数,"dJi":-15到15整数,"style":"mercy"|"strict"|"bold","guReply":"80字内雅致半文言回应与终局评价"}`;
+      const res = await fetch(state.api.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${state.api.key}` },
+        body: JSON.stringify({ model: state.api.model || 'gpt-4o-mini', temperature: 0.7, messages: [{ role: 'user', content: prompt }] })
+      });
+      const data = await res.json();
+      const m = (data.choices?.[0]?.message?.content || '').match(/\{[\s\S]*\}/);
+      if (m) verdictRes = JSON.parse(m[0]);
+    } catch (e) { verdictRes = null; }
+  }
+
+  if (!verdictRes) {
+    const mercyHits = ['宽', '恤', '原', '护人', '守节', '情', '留用', '同心'].filter(k => txt.includes(k)).length;
+    const strictHits = ['法', '律', '度', '功过', '敬畏', '规矩', '肃'].filter(k => txt.includes(k)).length;
+    const newHits = ['新生', '今人', '续活', '破格', '留白', '风骨', '人心', '新篇'].filter(k => txt.includes(k)).length;
+    const dLi = Math.min(15, 4 + strictHits * 3 + mercyHits * 2);
+    const dJi = Math.min(15, 4 + newHits * 4 + (txt.length >= 24 ? 4 : 0));
+    let style = 'mercy';
+    let guReply = '顾明远深深一揖，眼底尽是赞许：“仁礼并济，守其风骨而续当代人心——沈女史得宽恤留任续修残卷，明日定陵大典，正宜请阁下与我共执礼简！”';
+    if (strictHits > mercyHits && strictHits >= 2) {
+      style = 'strict';
+      guReply = '顾明远正容颔首：“功过分明而不失温厚，先立敬畏法度再图新生。沈女史减刑留功，朝堂礼序亦得肃清——阁下真乃国士气度！”';
+    } else if (newHits >= 2 && mercyHits === 0) {
+      style = 'bold';
+      guReply = '顾明远朗声一笑：“好一个‘礼非死律，乃护人之心’！旧墨留白处正待今人落笔，有阁下这般破局锐气，何愁六百年文脉不兴！”';
+    }
+    verdictRes = { dLi, dJi, style, guReply };
+  }
+
+  addStats(verdictRes.dLi || 0, verdictRes.dJi || 0);
+  $("choiceOverlay").classList.remove('show');
+  showStampFx('一礼定局');
+  playDialogue([
+    { speaker: '顾明远', role: '礼部主事', portrait: 'gu_warm', portraitTag: '顾明远 · 尘埃落定', text: verdictRes.guReply }
+  ], () => showEndingScreen(verdictRes));
+}
+
+// ================= 15. 终局结算与典藏卡导出 =================
+function showEndingScreen(verdictRes) {
+  clearInterval(state.timerInterval);
+  state.phase = 'ending';
+  $("dialogueDock").style.display = 'none';
+  setPortrait(null);
+
+  const elapsed = $("timerPill").textContent;
+  let stamp, title, quote, desc;
+  if (state.li >= 82 && state.ji >= 82 && state.evidence.length >= 8) {
+    stamp = '上上签 · 双璧护脉';
+    title = '玉振金声 · 定陵护脉人';
+    quote = '礼以节之，乐以和之；六百年雪夜，一礼定局。';
+    desc = '你不仅识破凶礼倒印与锦衣卫潜库之谋，更亲叩五音编钟取出永乐真金玉圭，令幕后奸计彻底败露。次日雪霁天晴，定陵大典钟磬齐鸣，顾明远亲赠御书房墨宝，邀你共续大明礼乐新篇。';
+  } else if (verdictRes.style === 'strict') {
+    stamp = '上签 · 铁面明礼';
+    title = '端方肃礼 · 朝堂清风';
+    quote = '先敬旧痕法度，方敢谈当代新生。';
+    desc = '你在公堂之上铁证如山、功过分明，既保住了定陵礼器真凭，也守住了礼部数百年威严。沈清婉戴罪留任修补残卷，顾明远叹服阁下进退有度、不愧国士风骨。';
+  } else if (verdictRes.style === 'bold') {
+    stamp = '上签 · 破局新生';
+    title = '松风明月 · 名士破局';
+    quote = '礼非死律，留白处正待今人落笔。';
+    desc = '你以不拘一格的敏锐锋芒撕破锦衣卫迷阵，让沉睡在编钟声律里的古礼重焕锋芒。雪夜散席后，清雅堂佳话传遍京师。';
+  } else {
+    stamp = '中上签 · 仁礼并济';
+    title = '雪霁春回 · 古今同心';
+    quote = '器有残缺，唯敬畏人心可令礼乐长鸣。';
+    desc = '风波平息，沈清婉含泪拜谢宽恤之恩，立誓倾尽余生修完定陵残卷。晨光穿透清雅堂花窗，照在失而复得的金玉圭上，温润如初。';
+  }
+
+  state.endingData = { stamp, title, quote, desc, li: state.li, ji: state.ji, evCount: state.evidence.length, elapsed };
+
+  $("endingCard").innerHTML = `
+    <div class="ending-grid">
+      <div>
+        <img src="${ASSETS.gu_warm}" alt="顾明远" style="width:100%;aspect-ratio:3/4;object-fit:cover;border:1px solid var(--gold);border-radius:3px;"/>
+      </div>
+      <div>
+        <div style="display:inline-block;border:2px solid var(--cinnabar);color:var(--cinnabar);padding:3px 12px;font-size:12.5px;letter-spacing:3px;margin-bottom:10px;background:rgba(242,234,220,0.92);font-weight:bold;">${stamp}</div>
+        <h2 style="font-size:28px;letter-spacing:5px;color:var(--paper);margin-bottom:8px;">${title}</h2>
+        <div style="color:var(--gold);font-size:14.5px;margin-bottom:12px;">「 ${quote} 」</div>
+        <p style="font-size:14px;line-height:1.85;color:var(--paper-soft);margin-bottom:14px;">${desc}</p>
+        <div class="stat-row">
+          <div class="stat-box"><strong>${state.li}</strong><span>礼度评分</span></div>
+          <div class="stat-box"><strong>${state.ji}</strong><span>机锋评分</span></div>
+          <div class="stat-box"><strong>${state.evidence.length}/${TOTAL_EV}</strong><span>物证收集</span></div>
+          <div class="stat-box"><strong>${elapsed}</strong><span>探案耗时</span></div>
+        </div>
+        <div class="ev-lore" style="margin-bottom:16px;">
+          <strong>【本局明代礼乐考据达成】</strong><br/>
+          ✓ 吉礼尚左 / 凶礼尚右印记破译 &nbsp; ✓ 烛火透视定陵金图 &nbsp; ✓ 五音编钟律吕机关（宫徵商羽角） &nbsp; ✓ 锦衣卫牙牌与飞鱼服形制
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <button class="cta-btn" style="padding:10px 26px;font-size:14px;letter-spacing:3px;" onclick="downloadCardPng()">导出暗金典藏签文图</button>
+          <button class="hud-btn" style="padding:10px 20px;" onclick="location.reload()">重入雪夜再探</button>
+        </div>
+      </div>
+    </div>
+  `;
+  $("endingScreen").style.display = 'flex';
+}
+
+function downloadCardPng() {
+  if (!state.endingData) return;
+  const d = state.endingData;
+  const c = document.createElement('canvas');
+  c.width = 760; c.height = 1080;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#111918'; ctx.fillRect(0, 0, 760, 1080);
+  ctx.strokeStyle = '#d2ad68'; ctx.lineWidth = 3; ctx.strokeRect(32, 32, 696, 1016);
+  ctx.strokeStyle = 'rgba(90,163,150,0.45)'; ctx.lineWidth = 1; ctx.strokeRect(44, 44, 672, 992);
+
+  ctx.fillStyle = '#d2ad68'; ctx.font = '22px serif'; ctx.textAlign = 'center';
+  ctx.fillText('一礼定局 · 雪夜辨伪 · 典藏通关判词', 380, 105);
+
+  ctx.fillStyle = '#f2eadc'; ctx.fillRect(230, 138, 300, 48);
+  ctx.strokeStyle = '#c5483d'; ctx.lineWidth = 2.5; ctx.strokeRect(230, 138, 300, 48);
+  ctx.fillStyle = '#c5483d'; ctx.font = 'bold 23px serif';
+  ctx.fillText(d.stamp, 380, 170);
+
+  ctx.fillStyle = '#f3ece0'; ctx.font = 'bold 40px serif';
+  ctx.fillText(d.title, 380, 255);
+  ctx.fillStyle = '#d2ad68'; ctx.font = '22px serif';
+  ctx.fillText(`「 ${d.quote} 」`, 380, 315);
+
+  const img = new Image();
+  img.onload = () => finishDraw(img);
+  img.onerror = () => finishDraw(null);
+  img.src = ASSETS.gu_warm;
+
+  function finishDraw(pImg) {
+    if (pImg) {
+      ctx.save();
+      ctx.strokeStyle = '#d2ad68'; ctx.lineWidth = 2;
+      ctx.strokeRect(255, 355, 250, 330);
+      ctx.drawImage(pImg, 257, 357, 246, 326);
+      ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(90,163,150,0.16)'; ctx.fillRect(80, 725, 600, 92);
+    ctx.fillStyle = '#f3ece0'; ctx.font = 'bold 24px serif';
+    ctx.fillText(`礼度 ${d.li}  ·  机锋 ${d.ji}  ·  物证 ${d.evCount}/${TOTAL_EV}  ·  耗时 ${d.elapsed}`, 380, 780);
+
+    ctx.fillStyle = '#b5ae9e'; ctx.font = '19px serif';
+    ctx.fillText('明代吉礼尚左 · 五音青铜编钟 · 锦衣卫牙牌考据 · 文脉新生', 380, 885);
+    ctx.fillStyle = '#c5483d'; ctx.font = 'bold 18px serif';
+    ctx.fillText('文脉新生 · AI 礼乐悬疑互动游戏', 380, 975);
+
+    try {
+      const a = document.createElement('a');
+      a.download = `一礼定局-典藏签文-${d.title}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+    } catch (e) {
+      showToast('本地文件夹模式受浏览器安全限制，请用单文件版或上线后导出签文图');
+    }
+  }
+}
+
+// ================= 16. 弹窗关闭与 AI 接口 =================
+function closeModal() { $("modalMask").classList.remove('show'); }
+
+// 点击弹窗外暗色遮罩自动收起并复位场景缩放
+$("modalMask").addEventListener('click', (e) => {
+  if (e.target === $("modalMask")) closeInspectModal();
+});
+
+// 键盘快捷键：ESC 收起弹窗，空格/回车推进对话
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (e.key === 'Escape' && $("modalMask").classList.contains('show')) {
+    e.preventDefault();
+    closeInspectModal();
+    return;
+  }
+  if ((e.key === ' ' || e.key === 'Enter') && !$("modalMask").classList.contains('show') && !$("choiceOverlay").classList.contains('show')) {
+    if (state.phase === 'prologue' || state.phase === 'confront' || state.phase === 'verdict' || state.dialogueQueue.length > 0 || state.isTyping || state.onDialogueDone) {
+      e.preventDefault();
+      nextDialogueBeat();
+    }
+  }
+});
+
+function openApiModal() {
+  $("modalBox").innerHTML = `
+    <div class="modal-head">
+      <h2>实时 AI 算力接口配置（可选）</h2>
+      <button class="close-btn" onclick="closeModal()">关闭</button>
+    </div>
+    <p style="font-size:13px;color:var(--text-dim);line-height:1.7;margin-bottom:14px;">
+      内置完整礼乐语义裁判引擎，无需填 Key 即可完整通关 15–20 分钟全部流程。<br/>
+      决赛演示时填入 OpenDev 或任意 OpenAI 兼容接口，终局辞令与古人点评将切换为实时大模型生成。
+    </p>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <label style="font-size:12px;color:var(--gold);">API Base URL</label>
+      <input id="inUrl" value="${state.api.url}" placeholder="https://api.openai.com/v1/chat/completions" style="padding:8px;background:#0a100f;color:#fff;border:1px solid var(--gold-dim);"/>
+      <label style="font-size:12px;color:var(--gold);">API Key</label>
+      <input id="inKey" type="password" value="${state.api.key}" placeholder="sk-..." style="padding:8px;background:#0a100f;color:#fff;border:1px solid var(--gold-dim);"/>
+      <label style="font-size:12px;color:var(--gold);">Model</label>
+      <input id="inModel" value="${state.api.model}" placeholder="gpt-4o-mini / deepseek-chat" style="padding:8px;background:#0a100f;color:#fff;border:1px solid var(--gold-dim);"/>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px;">
+        <button class="hud-btn" onclick="closeModal()">取消</button>
+        <button class="hud-btn primary" style="animation:none;" onclick="saveApiCfg()">保存并启用</button>
+      </div>
+    </div>
+  `;
+  $("modalMask").classList.add('show');
+}
+
+function saveApiCfg() {
+  state.api.url = (document.getElementById('inUrl')?.value || '').trim();
+  state.api.key = (document.getElementById('inKey')?.value || '').trim();
+  state.api.model = (document.getElementById('inModel')?.value || '').trim();
+  $("btnApi").textContent = state.api.key ? 'AI接口:已联机' : 'AI接口';
+  closeModal();
+  showToast(state.api.key ? '已启用实时大模型终审' : '已切换为内置离线引擎');
+}
+
+// 封面角色预览卡
+$("coverCast").innerHTML = [
+  ['gu', '顾明远'],
+  ['shen_calm', '沈清婉'],
+  ['lu_stern', '陆镇']
+].map(([k, n]) => `<div class="cast-thumb"><img src="${ASSETS[k]}" alt="${n}"/><span>${n}</span></div>`).join('');
+
+// 顶栏按钮绑定
+$("startBtn").onclick = startGame;
+$("btnMap").onclick = openMapModal;
+$("btnBag").onclick = () => openEvidenceBag();
+$("btnDeduce").onclick = openDeduceModal;
+$("btnNpc").onclick = () => openInterrogation('gu');
+$("btnConfront").onclick = startConfrontation;
+$("btnApi").onclick = openApiModal;
+$("btnSound").onclick = () => {
+  soundOn = !soundOn;
+  $("btnSound").textContent = `乐音:${soundOn ? '开' : '关'}`;
+  if (soundOn) playBellTone('宫');
+};
+
+// 初始化背景
+setSceneBg('bg', true);
+</script>
+</body>
+</html>
